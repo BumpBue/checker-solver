@@ -26,6 +26,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   SlidersHorizontal,
+  Sparkles,
   Square,
   Target,
   Trash2,
@@ -40,6 +41,8 @@ import {
   formatMoveNotation,
   generateLegalMoves,
 } from '@/engine/board';
+import { getDiscCounts } from '@/engine/othello/bitboard';
+import { OTHELLO_PRESETS, OthelloPreset } from '@/engine/othello/types';
 import { RULE_PRESETS } from '@/engine/rules';
 import { MATE_SCORE } from '@/engine/search';
 import { Color, Move, oppositeColor, RuleConfig, SearchResult } from '@/engine/types';
@@ -50,7 +53,15 @@ import {
   getTargetsForChain,
   isMidChainCapture,
 } from '@/lib/multiJump';
-import { deserializeStateFromSearchParams, serializeStateToQuery } from '@/lib/share';
+import {
+  createInitialOthelloState,
+  othelloReducer,
+} from '@/lib/othelloState';
+import {
+  deserializeOthelloStateFromSearchParams,
+  deserializeStateFromSearchParams,
+  serializeStateToQuery,
+} from '@/lib/share';
 import {
   CoordMode,
   createInitialSolverState,
@@ -65,6 +76,7 @@ import type { WorkerRequest, WorkerResponse } from '@/workers/engine.worker';
 import { CheckersBoard } from './CheckersBoard';
 import { CustomRulesModal } from './CustomRulesModal';
 import { EvalBar } from './EvalBar';
+import { OthelloWorkspace } from './OthelloWorkspace';
 import { PieceSvg } from './PieceSvg';
 
 const STORAGE_PREFS_KEY = 'checkers_master_solver_prefs_v1';
@@ -75,12 +87,23 @@ interface StoredPrefs {
   coordMode?: CoordMode;
 }
 
+export type ActiveGame = 'checkers' | 'othello';
+
 export function SolverDashboard() {
+  const [activeGame, setActiveGame] = useState<ActiveGame>('checkers');
+
   const [state, dispatch] = useReducer(
     solverReducer,
     'thai',
     createInitialSolverState
   );
+
+  const [othelloState, othelloDispatch] = useReducer(
+    othelloReducer,
+    undefined,
+    createInitialOthelloState
+  );
+  const [othelloPreset, setOthelloPreset] = useState<OthelloPreset>('balanced');
 
   const [locale, setLocale] = useState<Locale>('th');
   const dict = DICTIONARIES[locale];
@@ -118,9 +141,14 @@ export function SolverDashboard() {
       // Ignore storage access errors in private/sandboxed browsing
     }
 
-    const restoredUrl = window.location.search
-      ? deserializeStateFromSearchParams(window.location.search)
+    const restoredOthelloUrl = window.location.search
+      ? deserializeOthelloStateFromSearchParams(window.location.search)
       : null;
+
+    const restoredUrl =
+      !restoredOthelloUrl && window.location.search
+        ? deserializeStateFromSearchParams(window.location.search)
+        : null;
 
     const timer = setTimeout(() => {
       if (savedPrefs) {
@@ -140,7 +168,14 @@ export function SolverDashboard() {
       }
       prefsHydratedRef.current = true;
 
-      if (restoredUrl) {
+      if (restoredOthelloUrl) {
+        setActiveGame('othello');
+        othelloDispatch({
+          type: 'RESTORE_SHARED_STATE',
+          board: restoredOthelloUrl.board,
+          turn: restoredOthelloUrl.turn,
+        });
+      } else if (restoredUrl) {
         dispatch({
           type: 'RESTORE_SHARED_STATE',
           board: restoredUrl.board,
@@ -369,11 +404,15 @@ export function SolverDashboard() {
     dispatch({ type: 'SEARCH_STOP_OR_ERROR' });
   }, [cancelInFlightWork]);
 
-  // Auto-trigger or pause Solver whenever positionEpoch or solver flags change
-  const shouldTrigger = shouldAutoRunSolver(state, autoSolve);
+  // Auto-trigger or pause Checkers Solver whenever positionEpoch, activeGame, or solver flags change
+  const isCheckersActive = activeGame === 'checkers';
+  const shouldTrigger = isCheckersActive && shouldAutoRunSolver(state, autoSolve);
   useEffect(() => {
     if (!shouldTrigger) {
       cancelInFlightWork();
+      if (!isCheckersActive) {
+        dispatch({ type: 'SEARCH_STOP_OR_ERROR' });
+      }
       return;
     }
     const epochSnapshot = state.positionEpoch;
@@ -388,6 +427,7 @@ export function SolverDashboard() {
     return () => clearTimeout(timer);
   }, [
     cancelInFlightWork,
+    isCheckersActive,
     runSearch,
     shouldTrigger,
     state.board,
@@ -597,9 +637,9 @@ export function SolverDashboard() {
     handleExecuteMove(effectiveSearchResult.bestMove, false);
   }, [canApplyBestMove, effectiveSearchResult, handleExecuteMove]);
 
-  // Desktop Keyboard Shortcuts (strictly ignored inside inputs, selects, textareas, contentEditable, or modals)
+  // Desktop Keyboard Shortcuts (strictly ignored inside inputs, selects, textareas, contentEditable, or modals, and only active in Checkers mode)
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (!isCheckersActive || typeof window === 'undefined') return;
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (isCustomRulesOpen) return;
@@ -684,6 +724,7 @@ export function SolverDashboard() {
     handleRedo,
     handleToggleSetupMode,
     handleUndo,
+    isCheckersActive,
     isCustomRulesOpen,
     isPreviewingPv,
     state.chainState,
@@ -745,13 +786,30 @@ export function SolverDashboard() {
 
   const activeEngineModeApi = useApiMode || workerFallbackActive;
 
+  const othelloCounts = useMemo(
+    () => getDiscCounts(othelloState.board),
+    [othelloState.board]
+  );
+  const othelloExactActive =
+    othelloCounts.empty <= OTHELLO_PRESETS[othelloPreset].exactEndgameEmpty ||
+    Boolean(othelloState.searchResult?.isExact);
+
+  const handleSwitchGame = useCallback(
+    (nextGame: ActiveGame) => {
+      if (nextGame === activeGame) return;
+      cancelInFlightWork();
+      setActiveGame(nextGame);
+    },
+    [activeGame, cancelInFlightWork]
+  );
+
   return (
     <div className="min-h-dvh lg:h-dvh lg:max-h-dvh lg:overflow-hidden flex flex-col studio-canvas text-slate-100">
       {/* Compact Top Bar */}
       <header className="shrink-0 border-b border-slate-800/80 bg-[#0b1019]/90 backdrop-blur-md z-30">
         <div className="max-w-[1600px] mx-auto px-3 sm:px-5 py-2 lg:py-0 lg:h-14 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2">
-          {/* App Brand & Title */}
-          <div className="flex items-center gap-2.5 min-w-0">
+          {/* App Brand + Game Switcher */}
+          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
             <div className="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/35 shadow-inner flex items-center justify-center shrink-0">
               <svg viewBox="0 0 32 32" className="w-5 h-5" aria-hidden="true">
                 <rect x="4" y="4" width="10" height="10" rx="1.5" fill="#10b981" />
@@ -760,133 +818,260 @@ export function SolverDashboard() {
                 <circle cx="23" cy="23" r="5" fill="#ef4444" stroke="#fef08a" strokeWidth="1.5" />
               </svg>
             </div>
-            <div className="min-w-0">
-              <h1 className="text-sm sm:text-[15px] font-bold tracking-tight text-slate-50 truncate leading-tight">
+            <div className="min-w-0 hidden sm:block">
+              <h1 className="text-sm font-bold tracking-tight text-slate-50 truncate leading-tight">
                 {dict.appTitle}
               </h1>
             </div>
-          </div>
 
-          {/* Center Tactical Bar: Ruleset + Board Size Badge + Custom Rules + Forced Capture Pill + My Side Switcher */}
-          <div className="flex flex-wrap items-center gap-2 order-3 lg:order-2 w-full lg:w-auto justify-between lg:justify-center">
-            {/* Ruleset Selector + 8x8 / 10x10 Badge + Custom Rules Trigger */}
-            <div className="flex items-center gap-1.5 min-w-0 flex-1 sm:flex-initial">
-              <div className="relative flex items-center min-w-0 flex-1 sm:flex-initial">
-                <select
-                  value={state.rule.id}
-                  onChange={(e) => handlePresetChange(e.target.value)}
-                  aria-label={dict.rulesetAndRules}
-                  data-testid="ruleset-select"
-                  className="min-h-11 lg:min-h-9 w-full sm:w-auto max-w-[215px] sm:max-w-[240px] pl-2.5 pr-7 py-1 rounded-lg bg-slate-900/95 border border-slate-800 hover:border-slate-700 text-xs font-medium text-slate-100 focus:outline-none focus:ring-1 focus:ring-emerald-500 truncate transition-colors"
-                >
-                  {state.rule.id === 'custom' && (
-                    <option value="custom">
-                      {locale === 'th' ? state.rule.nameTh : state.rule.name}
-                    </option>
-                  )}
-                  {RULE_PRESETS.map((preset) => (
-                    <option key={preset.id} value={preset.id}>
-                      {locale === 'th' ? preset.nameTh : preset.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <span
-                className="px-2 py-1 rounded-md bg-slate-900/95 border border-slate-700/80 text-[11px] font-mono tabular-nums font-semibold text-emerald-300 shrink-0 whitespace-nowrap"
-                data-testid="board-size-badge"
-              >
-                {state.rule.boardSize}x{state.rule.boardSize}
-              </span>
-
-              <button
-                type="button"
-                onClick={() => setIsCustomRulesOpen(true)}
-                title={dict.customRulesTitle}
-                data-testid="custom-rules-trigger"
-                className="min-h-11 min-w-11 lg:min-h-9 lg:min-w-0 lg:px-2.5 rounded-lg bg-slate-900/95 border border-slate-800 hover:border-slate-700 hover:bg-slate-800/70 active:scale-[0.98] text-xs font-medium text-slate-200 flex items-center justify-center gap-1.5 transition-all shrink-0 whitespace-nowrap"
-              >
-                <SlidersHorizontal className="w-3.5 h-3.5 text-emerald-400 shrink-0" strokeWidth={1.75} />
-                <span className="hidden xl:inline">{dict.customRules}</span>
-              </button>
-            </div>
-
-            {/* Prominent Forced Capture Pill Switch */}
-            <button
-              type="button"
-              role="switch"
-              aria-checked={state.rule.forcedCapture}
-              onClick={handleToggleForcedCapture}
-              title={
-                state.rule.forcedCapture
-                  ? dict.forcedCaptureDescOn
-                  : dict.forcedCaptureDescOff
-              }
-              data-testid="forced-capture-switch"
-              className={`min-h-11 lg:min-h-9 px-3 rounded-full border flex items-center gap-2 text-xs font-semibold transition-all active:scale-[0.98] shrink-0 whitespace-nowrap ${
-                state.rule.forcedCapture
-                  ? 'bg-amber-500/15 border-amber-500/50 text-amber-200 hover:bg-amber-500/20'
-                  : 'bg-emerald-500/15 border-emerald-500/50 text-emerald-200 hover:bg-emerald-500/20'
-              }`}
-            >
-              {state.rule.forcedCapture ? (
-                <ShieldAlert className="w-3.5 h-3.5 text-amber-400 shrink-0" strokeWidth={1.85} />
-              ) : (
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" strokeWidth={1.85} />
-              )}
-              <span>
-                {state.rule.forcedCapture ? dict.forcedShortOn : dict.forcedShortOff}
-              </span>
-              <span
-                className={`inline-flex h-4 w-7 items-center rounded-full p-0.5 transition-colors shrink-0 ${
-                  state.rule.forcedCapture ? 'bg-amber-500' : 'bg-slate-700'
-                }`}
-              >
-                <span
-                  className={`h-3 w-3 rounded-full bg-white shadow-sm transition-transform ${
-                    state.rule.forcedCapture ? 'translate-x-3' : 'translate-x-0'
-                  }`}
-                />
-              </span>
-            </button>
-
-            {/* My Side Switcher (Red / Black) */}
+            {/* Segmented Game Switcher */}
             <div
               className="min-h-11 lg:min-h-9 flex items-center rounded-lg bg-slate-900/95 border border-slate-800 p-0.5 shrink-0"
-              role="group"
-              aria-label={dict.mySideLabel}
+              role="tablist"
+              aria-label="Game Selector"
+              data-testid="game-switcher"
             >
-              <span className="hidden sm:inline text-[11px] font-medium text-slate-400 px-2 select-none whitespace-nowrap">
-                {dict.mySideLabel}
-              </span>
               <button
                 type="button"
-                onClick={() => handleMySideChange('red')}
-                data-testid="my-side-red"
-                className={`min-h-9 lg:min-h-7 px-2.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap ${
-                  state.mySide === 'red'
-                    ? 'bg-red-600/25 border border-red-500/60 text-red-100 shadow-sm'
+                role="tab"
+                aria-selected={activeGame === 'checkers'}
+                onClick={() => handleSwitchGame('checkers')}
+                data-testid="game-tab-checkers"
+                className={`min-h-11 lg:min-h-7 px-2.5 rounded-md text-xs font-semibold transition-all whitespace-nowrap ${
+                  activeGame === 'checkers'
+                    ? 'bg-emerald-600/25 border border-emerald-500/60 text-emerald-100 shadow-sm'
                     : 'border border-transparent text-slate-400 hover:text-slate-200'
                 }`}
               >
-                <span className="w-2.5 h-2.5 rounded-full bg-red-500 ring-1 ring-red-300/60 shrink-0" />
-                <span>{dict.mySideRed}</span>
+                {dict.gameCheckers}
               </button>
               <button
                 type="button"
-                onClick={() => handleMySideChange('black')}
-                data-testid="my-side-black"
-                className={`min-h-9 lg:min-h-7 px-2.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap ${
-                  state.mySide === 'black'
-                    ? 'bg-slate-700/85 border border-slate-400/60 text-slate-50 shadow-sm'
+                role="tab"
+                aria-selected={activeGame === 'othello'}
+                onClick={() => handleSwitchGame('othello')}
+                data-testid="game-tab-othello"
+                className={`min-h-11 lg:min-h-7 px-2.5 rounded-md text-xs font-semibold transition-all whitespace-nowrap ${
+                  activeGame === 'othello'
+                    ? 'bg-emerald-600/25 border border-emerald-500/60 text-emerald-100 shadow-sm'
                     : 'border border-transparent text-slate-400 hover:text-slate-200'
                 }`}
               >
-                <span className="w-2.5 h-2.5 rounded-full bg-slate-950 ring-1 ring-slate-300/75 shrink-0" />
-                <span>{dict.mySideBlack}</span>
+                {dict.gameOthello}
               </button>
             </div>
           </div>
+
+          {/* Center Tactical Bar: Adapts Contextually to Checkers vs Othello */}
+          {activeGame === 'checkers' ? (
+            <div className="flex flex-wrap items-center gap-2 order-3 lg:order-2 w-full lg:w-auto justify-between lg:justify-center">
+              {/* Ruleset Selector + 8x8 / 10x10 Badge + Custom Rules Trigger */}
+              <div className="flex items-center gap-1.5 min-w-0 flex-1 sm:flex-initial">
+                <div className="relative flex items-center min-w-0 flex-1 sm:flex-initial">
+                  <select
+                    value={state.rule.id}
+                    onChange={(e) => handlePresetChange(e.target.value)}
+                    aria-label={dict.rulesetAndRules}
+                    data-testid="ruleset-select"
+                    className="min-h-11 lg:min-h-9 w-full sm:w-auto max-w-[190px] xl:max-w-[230px] pl-2.5 pr-7 py-1 rounded-lg bg-slate-900/95 border border-slate-800 hover:border-slate-700 text-xs font-medium text-slate-100 focus:outline-none focus:ring-1 focus:ring-emerald-500 truncate transition-colors"
+                  >
+                    {state.rule.id === 'custom' && (
+                      <option value="custom">
+                        {locale === 'th' ? state.rule.nameTh : state.rule.name}
+                      </option>
+                    )}
+                    {RULE_PRESETS.map((preset) => (
+                      <option key={preset.id} value={preset.id}>
+                        {locale === 'th' ? preset.nameTh : preset.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <span
+                  className="px-2 py-1 rounded-md bg-slate-900/95 border border-slate-700/80 text-[11px] font-mono tabular-nums font-semibold text-emerald-300 shrink-0 whitespace-nowrap"
+                  data-testid="board-size-badge"
+                >
+                  {state.rule.boardSize}x{state.rule.boardSize}
+                </span>
+
+                <button
+                  type="button"
+                  onClick={() => setIsCustomRulesOpen(true)}
+                  title={dict.customRulesTitle}
+                  data-testid="custom-rules-trigger"
+                  className="min-h-11 min-w-11 lg:min-h-9 lg:min-w-0 lg:px-2.5 rounded-lg bg-slate-900/95 border border-slate-800 hover:border-slate-700 hover:bg-slate-800/70 active:scale-[0.98] text-xs font-medium text-slate-200 flex items-center justify-center gap-1.5 transition-all shrink-0 whitespace-nowrap"
+                >
+                  <SlidersHorizontal className="w-3.5 h-3.5 text-emerald-400 shrink-0" strokeWidth={1.75} />
+                  <span className="hidden 2xl:inline">{dict.customRules}</span>
+                </button>
+              </div>
+
+              {/* Prominent Forced Capture Pill Switch */}
+              <button
+                type="button"
+                role="switch"
+                aria-checked={state.rule.forcedCapture}
+                onClick={handleToggleForcedCapture}
+                title={
+                  state.rule.forcedCapture
+                    ? dict.forcedCaptureDescOn
+                    : dict.forcedCaptureDescOff
+                }
+                data-testid="forced-capture-switch"
+                className={`min-h-11 lg:min-h-9 px-2.5 rounded-full border flex items-center gap-1.5 text-xs font-semibold transition-all active:scale-[0.98] shrink-0 whitespace-nowrap ${
+                  state.rule.forcedCapture
+                    ? 'bg-amber-500/15 border-amber-500/50 text-amber-200 hover:bg-amber-500/20'
+                    : 'bg-emerald-500/15 border-emerald-500/50 text-emerald-200 hover:bg-emerald-500/20'
+                }`}
+              >
+                {state.rule.forcedCapture ? (
+                  <ShieldAlert className="w-3.5 h-3.5 text-amber-400 shrink-0" strokeWidth={1.85} />
+                ) : (
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" strokeWidth={1.85} />
+                )}
+                <span>
+                  {state.rule.forcedCapture ? dict.forcedShortOn : dict.forcedShortOff}
+                </span>
+                <span
+                  className={`inline-flex h-4 w-7 items-center rounded-full p-0.5 transition-colors shrink-0 ${
+                    state.rule.forcedCapture ? 'bg-amber-500' : 'bg-slate-700'
+                  }`}
+                >
+                  <span
+                    className={`h-3 w-3 rounded-full bg-white shadow-sm transition-transform ${
+                      state.rule.forcedCapture ? 'translate-x-3' : 'translate-x-0'
+                    }`}
+                  />
+                </span>
+              </button>
+
+              {/* My Side Switcher (Red / Black) */}
+              <div
+                className="min-h-11 lg:min-h-9 flex items-center rounded-lg bg-slate-900/95 border border-slate-800 p-0.5 shrink-0"
+                role="group"
+                aria-label={dict.mySideLabel}
+              >
+                <span className="hidden xl:inline text-[11px] font-medium text-slate-400 px-2 select-none whitespace-nowrap">
+                  {dict.mySideLabel}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleMySideChange('red')}
+                  data-testid="my-side-red"
+                  className={`min-h-9 lg:min-h-7 px-2 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap ${
+                    state.mySide === 'red'
+                      ? 'bg-red-600/25 border border-red-500/60 text-red-100 shadow-sm'
+                      : 'border border-transparent text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  <span className="w-2.5 h-2.5 rounded-full bg-red-500 ring-1 ring-red-300/60 shrink-0" />
+                  <span>{dict.mySideRed}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleMySideChange('black')}
+                  data-testid="my-side-black"
+                  className={`min-h-9 lg:min-h-7 px-2 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap ${
+                    state.mySide === 'black'
+                      ? 'bg-slate-700/85 border border-slate-400/60 text-slate-50 shadow-sm'
+                      : 'border border-transparent text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  <span className="w-2.5 h-2.5 rounded-full bg-slate-950 ring-1 ring-slate-300/75 shrink-0" />
+                  <span>{dict.mySideBlack}</span>
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div
+              className="flex flex-wrap items-center gap-2 order-3 lg:order-2 w-full lg:w-auto justify-between lg:justify-center"
+              data-testid="othello-topbar-controls"
+            >
+              {/* Othello My Side Switcher (Black First / White) */}
+              <div
+                className="min-h-11 lg:min-h-9 flex items-center rounded-lg bg-slate-900/95 border border-slate-800 p-0.5 shrink-0"
+                role="group"
+                aria-label={dict.mySideLabel}
+              >
+                <span className="hidden xl:inline text-[11px] font-medium text-slate-400 px-2 select-none whitespace-nowrap">
+                  {dict.mySideLabel}
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    othelloDispatch({ type: 'SET_MY_SIDE', side: 'black' })
+                  }
+                  data-testid="othello-side-black"
+                  className={`min-h-9 lg:min-h-7 px-2.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap ${
+                    othelloState.mySide === 'black'
+                      ? 'bg-slate-700/90 border border-slate-400/65 text-slate-50 shadow-sm'
+                      : 'border border-transparent text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  <span className="w-2.5 h-2.5 rounded-full bg-slate-950 ring-1 ring-slate-300/80 shrink-0" />
+                  <span>{dict.othelloBlackFirst}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    othelloDispatch({ type: 'SET_MY_SIDE', side: 'white' })
+                  }
+                  data-testid="othello-side-white"
+                  className={`min-h-9 lg:min-h-7 px-2.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap ${
+                    othelloState.mySide === 'white'
+                      ? 'bg-slate-100/95 border border-slate-300 text-slate-950 shadow-sm'
+                      : 'border border-transparent text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  <span className="w-2.5 h-2.5 rounded-full bg-slate-100 ring-1 ring-slate-500 shrink-0" />
+                  <span>{dict.othelloWhite}</span>
+                </button>
+              </div>
+
+              {/* Live Disc Counter (Black X : White Y) + Empty Counter + EXACT Badge */}
+              <div className="flex items-center gap-1.5 shrink-0">
+                <div
+                  className="min-h-11 lg:min-h-9 px-3 rounded-lg bg-slate-900/95 border border-slate-800 flex items-center gap-2 text-xs font-mono tabular-nums font-bold"
+                  data-testid="othello-disc-counter"
+                >
+                  <span className="flex items-center gap-1.5 text-slate-100">
+                    <span className="w-2.5 h-2.5 rounded-full bg-slate-950 ring-1 ring-slate-300/80 shrink-0" />
+                    <span>{dict.othelloBlackShort}</span>
+                    <span className="text-emerald-300">{othelloCounts.black}</span>
+                  </span>
+                  <span className="text-slate-600">:</span>
+                  <span className="flex items-center gap-1.5 text-slate-100">
+                    <span className="w-2.5 h-2.5 rounded-full bg-slate-100 ring-1 ring-slate-400 shrink-0" />
+                    <span>{dict.othelloWhiteShort}</span>
+                    <span className="text-slate-200">{othelloCounts.white}</span>
+                  </span>
+                </div>
+
+                <div
+                  className="min-h-11 lg:min-h-9 px-2.5 rounded-lg bg-slate-900/95 border border-slate-800 flex items-center gap-1.5 text-xs font-mono tabular-nums text-slate-300 whitespace-nowrap"
+                  data-testid="othello-empty-counter"
+                >
+                  <span className="text-slate-400 font-sans text-[11px]">
+                    {dict.othelloEmptyLabel}
+                  </span>
+                  <span className="font-bold text-slate-100">
+                    {othelloCounts.empty}
+                  </span>
+                </div>
+
+                {othelloExactActive && (
+                  <span
+                    className="min-h-9 px-2 rounded-lg bg-emerald-500/20 border border-emerald-400/65 text-emerald-200 text-[11px] font-mono font-bold flex items-center gap-1 whitespace-nowrap"
+                    data-testid="othello-topbar-exact"
+                  >
+                    <Sparkles className="w-3 h-3" strokeWidth={2} />
+                    <span>{dict.othelloExactBadge}</span>
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* Right Controls: Theme & Bilingual TH/EN Switch */}
           <div className="flex items-center gap-1.5 order-2 lg:order-3 shrink-0">
@@ -923,7 +1108,18 @@ export function SolverDashboard() {
         </div>
       </header>
 
-      {/* Main Studio Grid */}
+      {/* Main Studio Grid: Checkers vs Othello */}
+      {activeGame === 'othello' ? (
+        <OthelloWorkspace
+          isActive={activeGame === 'othello'}
+          state={othelloState}
+          dispatch={othelloDispatch}
+          preset={othelloPreset}
+          onPresetChange={setOthelloPreset}
+          theme={theme}
+          dict={dict}
+        />
+      ) : (
       <main className="flex-1 min-h-0 max-w-[1600px] w-full mx-auto px-3 sm:px-5 py-3 grid grid-cols-1 lg:grid-cols-12 gap-3.5 lg:gap-5 items-stretch">
         {/* Left Stage: Contextual Strip + EvalBar + CheckersBoard */}
         <section className="lg:col-span-7 flex flex-col items-center justify-center min-h-0 gap-2.5">
@@ -1737,8 +1933,9 @@ export function SolverDashboard() {
           </div>
         </aside>
       </main>
+      )}
 
-      {isCustomRulesOpen && (
+      {isCustomRulesOpen && activeGame === 'checkers' && (
         <CustomRulesModal
           isOpen={isCustomRulesOpen}
           rule={state.rule}

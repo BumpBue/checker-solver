@@ -3,6 +3,39 @@ export type Locale = 'th' | 'en';
 export interface Dictionary {
   appTitle: string;
   appSubtitle: string;
+  gameCheckers: string;
+  gameOthello: string;
+  othelloBlackFirst: string;
+  othelloWhite: string;
+  othelloBlackShort: string;
+  othelloWhiteShort: string;
+  othelloBlackTurn: string;
+  othelloWhiteTurn: string;
+  othelloBlackDisc: string;
+  othelloWhiteDisc: string;
+  othelloEmptyLabel: string;
+  othelloExactBadge: string;
+  othelloBookBadge: string;
+  othelloShowScores: string;
+  othelloHideScores: string;
+  othelloFast: string;
+  othelloBalanced: string;
+  othelloDeepest: string;
+  othelloOpponentTurnTitle: string;
+  othelloOpponentTurnDesc: string;
+  othelloAutoPassTitle: string;
+  othelloAutoPassDescBlack: string;
+  othelloAutoPassDescWhite: string;
+  othelloGameOverTitle: string;
+  othelloBlackWins: string;
+  othelloWhiteWins: string;
+  othelloDraw: string;
+  othelloExactWin: string;
+  othelloExactLoss: string;
+  othelloExactDraw: string;
+  othelloBlackAdvantage: string;
+  othelloWhiteAdvantage: string;
+  othelloSetupDesc: string;
   forcedCaptureOn: string;
   forcedCaptureOff: string;
   forcedShortOn: string;
@@ -114,8 +147,41 @@ export interface Dictionary {
 
 export const DICTIONARIES: Record<Locale, Dictionary> = {
   th: {
-    appTitle: 'Checkers Master Solver',
-    appSubtitle: 'สตูดิโอวิเคราะห์กลยุทธ์หมากฮอสและคำนวณตาเดินแนะนำ',
+    appTitle: 'Board Master Solver',
+    appSubtitle: 'สตูดิโอวิเคราะห์กลยุทธ์หมากกระดานและคำนวณตาเดินแนะนำ',
+    gameCheckers: 'หมากฮอส',
+    gameOthello: 'หมากหนีบ (Othello)',
+    othelloBlackFirst: 'ดำ (เริ่มก่อน)',
+    othelloWhite: 'ขาว',
+    othelloBlackShort: 'ดำ',
+    othelloWhiteShort: 'ขาว',
+    othelloBlackTurn: 'ตาดำ',
+    othelloWhiteTurn: 'ตาขาว',
+    othelloBlackDisc: 'หมากดำ',
+    othelloWhiteDisc: 'หมากขาว',
+    othelloEmptyLabel: 'ว่าง',
+    othelloExactBadge: 'EXACT',
+    othelloBookBadge: 'BOOK',
+    othelloShowScores: 'คะแนนทุกช่อง',
+    othelloHideScores: 'ซ่อนคะแนน',
+    othelloFast: 'เร็ว',
+    othelloBalanced: 'สมดุล',
+    othelloDeepest: 'ลึกสุด',
+    othelloOpponentTurnTitle: 'ตาคู่แข่ง — วางหมากคู่แข่งบนกระดาน',
+    othelloOpponentTurnDesc: 'คลิกช่องที่คู่แข่งลงจริง ระบบจะคำนวณตาโต้กลับให้ทันที',
+    othelloAutoPassTitle: 'ข้ามตาอัตโนมัติ (PASS)',
+    othelloAutoPassDescBlack: 'ฝั่งดำไม่มีตาเดิน ระบบข้ามตาให้ฝั่งขาวเดินต่อทันที',
+    othelloAutoPassDescWhite: 'ฝั่งขาวไม่มีตาเดิน ระบบข้ามตาให้ฝั่งดำเดินต่อทันที',
+    othelloGameOverTitle: 'จบเกม',
+    othelloBlackWins: 'ฝั่งดำชนะ',
+    othelloWhiteWins: 'ฝั่งขาวชนะ',
+    othelloDraw: 'เสมอ',
+    othelloExactWin: 'ชนะ',
+    othelloExactLoss: 'แพ้',
+    othelloExactDraw: 'เสมอ',
+    othelloBlackAdvantage: 'ดำได้เปรียบ',
+    othelloWhiteAdvantage: 'ขาวได้เปรียบ',
+    othelloSetupDesc: 'คลิกหรือลากเพื่อวางหมากดำ/ขาว หรือลบหมาก แล้วเลือกฝ่ายที่จะเริ่มเดิน',
     forcedCaptureOn: 'บังคับกิน: เปิด',
     forcedCaptureOff: 'ไม่บังคับกิน',
     forcedShortOn: 'บังคับกิน',
@@ -225,8 +291,41 @@ export const DICTIONARIES: Record<Locale, Dictionary> = {
     },
   },
   en: {
-    appTitle: 'Checkers Master Solver',
-    appSubtitle: 'Tactical Draughts Analysis Studio & Best Move Engine',
+    appTitle: 'Board Master Solver',
+    appSubtitle: 'Tactical Board Game Analysis Studio & Best Move Engine',
+    gameCheckers: 'Checkers',
+    gameOthello: 'Othello',
+    othelloBlackFirst: 'Black (First)',
+    othelloWhite: 'White',
+    othelloBlackShort: 'Black',
+    othelloWhiteShort: 'White',
+    othelloBlackTurn: 'Black Turn',
+    othelloWhiteTurn: 'White Turn',
+    othelloBlackDisc: 'Black Disc',
+    othelloWhiteDisc: 'White Disc',
+    othelloEmptyLabel: 'Empty',
+    othelloExactBadge: 'EXACT',
+    othelloBookBadge: 'BOOK',
+    othelloShowScores: 'All Scores',
+    othelloHideScores: 'Hide Scores',
+    othelloFast: 'Fast',
+    othelloBalanced: 'Balanced',
+    othelloDeepest: 'Deepest',
+    othelloOpponentTurnTitle: "Opponent's Turn — Place opponent disc on board",
+    othelloOpponentTurnDesc: "Click the square where your opponent played to trigger your best reply.",
+    othelloAutoPassTitle: 'Automatic PASS',
+    othelloAutoPassDescBlack: 'Black has no legal moves — turn passed to White.',
+    othelloAutoPassDescWhite: 'White has no legal moves — turn passed to Black.',
+    othelloGameOverTitle: 'Game Over',
+    othelloBlackWins: 'Black Wins',
+    othelloWhiteWins: 'White Wins',
+    othelloDraw: 'Draw',
+    othelloExactWin: 'WIN',
+    othelloExactLoss: 'LOSS',
+    othelloExactDraw: 'DRAW',
+    othelloBlackAdvantage: 'Black Advantage',
+    othelloWhiteAdvantage: 'White Advantage',
+    othelloSetupDesc: 'Click or drag-paint Black/White discs or erase, then set side to move.',
     forcedCaptureOn: 'Forced Capture: ON',
     forcedCaptureOff: 'Forced Capture: OFF',
     forcedShortOn: 'Forced ON',

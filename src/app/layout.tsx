@@ -23,9 +23,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Checkers Master Solver | Tactical Draughts Analyzer",
+  title: "Board Master Solver | Tactical Checkers & Othello Analyzer",
   description:
-    "High-precision Checkers and Draughts Best Move Calculator, Tactical Strategy Engine, and Multi-Ruleset Board Analyzer.",
+    "High-precision Checkers (Draughts) and Othello (Reversi) Best Move Calculator, Bitboard Exact Endgame Solver, and Tactical Strategy Studio.",
 };
 
 export default function RootLayout({

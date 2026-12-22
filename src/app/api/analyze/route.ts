@@ -1,13 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { searchBestMove } from '@/engine/search';
 import { Color, RuleConfig } from '@/engine/types';
+import { searchOthello } from '@/engine/othello/search';
+import {
+  OTHELLO_PRESETS,
+  OthelloBitboard,
+  OthelloColor,
+  OthelloPreset,
+} from '@/engine/othello/types';
 
 export const maxDuration = 10;
 
 interface AnalyzeRequestBody {
+  game?: unknown;
   board: unknown;
   turn: unknown;
-  ruleConfig: unknown;
+  ruleConfig?: unknown;
+  preset?: unknown;
+  exactEndgameEmpty?: unknown;
   maxTimeMs?: unknown;
   maxDepth?: unknown;
 }
@@ -31,6 +41,10 @@ function isValidRuleConfig(rc: unknown): rc is RuleConfig {
 export async function POST(req: NextRequest) {
   try {
     const body = (await req.json()) as AnalyzeRequestBody;
+
+    if (body.game === 'othello') {
+      return handleOthelloAnalyze(body);
+    }
 
     if (!isValidRuleConfig(body.ruleConfig)) {
       return NextResponse.json(
@@ -103,4 +117,77 @@ export async function POST(req: NextRequest) {
       { status: 400 }
     );
   }
+}
+
+function isValidOthelloBoard(b: unknown): b is OthelloBitboard {
+  if (!b || typeof b !== 'object') return false;
+  const o = b as Record<string, unknown>;
+  return (
+    typeof o.blackLo === 'number' &&
+    Number.isFinite(o.blackLo) &&
+    typeof o.blackHi === 'number' &&
+    Number.isFinite(o.blackHi) &&
+    typeof o.whiteLo === 'number' &&
+    Number.isFinite(o.whiteLo) &&
+    typeof o.whiteHi === 'number' &&
+    Number.isFinite(o.whiteHi)
+  );
+}
+
+function handleOthelloAnalyze(body: AnalyzeRequestBody) {
+  if (!isValidOthelloBoard(body.board)) {
+    return NextResponse.json(
+      { error: 'Invalid Othello bitboard payload' },
+      { status: 400 }
+    );
+  }
+  if (body.turn !== 'black' && body.turn !== 'white') {
+    return NextResponse.json(
+      { error: 'turn must be "black" or "white"' },
+      { status: 400 }
+    );
+  }
+
+  const preset: OthelloPreset =
+    body.preset === 'fast' ||
+    body.preset === 'balanced' ||
+    body.preset === 'deepest'
+      ? body.preset
+      : 'balanced';
+  const presetCfg = OTHELLO_PRESETS[preset];
+
+  const rawTime =
+    typeof body.maxTimeMs === 'number' && Number.isFinite(body.maxTimeMs)
+      ? body.maxTimeMs
+      : presetCfg.maxTimeMs;
+  const maxTimeMs = Math.max(100, Math.min(5000, Math.round(rawTime)));
+
+  const rawDepth =
+    typeof body.maxDepth === 'number' && Number.isFinite(body.maxDepth)
+      ? body.maxDepth
+      : presetCfg.midgameDepth;
+  const maxDepth = Math.max(1, Math.min(18, Math.round(rawDepth)));
+
+  const rawExact =
+    typeof body.exactEndgameEmpty === 'number' &&
+    Number.isFinite(body.exactEndgameEmpty)
+      ? body.exactEndgameEmpty
+      : presetCfg.exactEndgameEmpty;
+  const exactEndgameEmpty = Math.max(0, Math.min(18, Math.round(rawExact)));
+
+  const bb: OthelloBitboard = {
+    blackLo: body.board.blackLo >>> 0,
+    blackHi: body.board.blackHi >>> 0,
+    whiteLo: body.board.whiteLo >>> 0,
+    whiteHi: body.board.whiteHi >>> 0,
+  };
+
+  const result = searchOthello(bb, body.turn as OthelloColor, {
+    preset,
+    maxTimeMs,
+    maxDepth,
+    exactEndgameEmpty,
+  });
+
+  return NextResponse.json(result);
 }

@@ -1,5 +1,10 @@
 import { getRulePreset } from '@/engine/rules';
 import { Color, RuleConfig } from '@/engine/types';
+import {
+  bitboardToInt8Array,
+  int8ArrayToBitboard,
+} from '@/engine/othello/bitboard';
+import { OthelloBitboard, OthelloColor } from '@/engine/othello/types';
 
 const PIECE_CHAR: Record<number, string> = {
   '0': '.',
@@ -94,6 +99,44 @@ export function deserializeStateFromSearchParams(
 
     const turn: Color = tStr === 'b' ? 'black' : 'red';
     return { board, turn, rule: baseRule };
+  } catch {
+    return null;
+  }
+}
+
+export function serializeOthelloStateToQuery(
+  board: OthelloBitboard,
+  turn: OthelloColor
+): string {
+  const arr = bitboardToInt8Array(board);
+  let bStr = '';
+  for (let i = 0; i < 64; i++) {
+    bStr += arr[i] === 1 ? 'b' : arr[i] === -1 ? 'w' : '.';
+  }
+  const params = new URLSearchParams();
+  params.set('game', 'othello');
+  params.set('b', bStr);
+  params.set('t', turn === 'white' ? 'w' : 'b');
+  return params.toString();
+}
+
+export function deserializeOthelloStateFromSearchParams(
+  search: string
+): { board: OthelloBitboard; turn: OthelloColor } | null {
+  try {
+    const params = new URLSearchParams(search);
+    if (params.get('game') !== 'othello') return null;
+    const bStr = params.get('b');
+    const tStr = params.get('t');
+    if (!bStr || bStr.length !== 64) return null;
+
+    const arr = new Int8Array(64);
+    for (let i = 0; i < 64; i++) {
+      const ch = bStr[i];
+      arr[i] = ch === 'b' ? 1 : ch === 'w' ? -1 : 0;
+    }
+    const turn: OthelloColor = tStr === 'w' ? 'white' : 'black';
+    return { board: int8ArrayToBitboard(arr), turn };
   } catch {
     return null;
   }

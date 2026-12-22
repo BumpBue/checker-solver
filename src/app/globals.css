@@ -49,8 +49,43 @@
   will-change: transform;
 }
 
+@keyframes disc-flip {
+  0% {
+    transform: perspective(220px) rotateY(90deg) scale(0.92);
+  }
+  55% {
+    transform: perspective(220px) rotateY(-12deg) scale(1.04);
+  }
+  100% {
+    transform: perspective(220px) rotateY(0deg) scale(1);
+  }
+}
+
+@keyframes disc-place {
+  0% {
+    transform: scale(0.72);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.othello-disc-flip {
+  animation: disc-flip 230ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.othello-disc-place {
+  animation: disc-place 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, opacity;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .piece-glide-anim {
+  .piece-glide-anim,
+  .othello-disc-flip,
+  .othello-disc-place {
     animation: none !important;
   }
 }
