@@ -172,19 +172,22 @@ export function solverReducer(
     case 'SWITCH_PRESET': {
       const nextRule = sanitizeRuleConfig(getRulePreset(action.presetId));
       const fresh = createInitialBoard(nextRule);
+      const nextSide = nextRule.firstMoveColor;
       return {
         ...state,
         ...invalidatePositionState(state),
         rule: nextRule,
         board: fresh,
-        turn: nextRule.firstMoveColor,
+        turn: nextSide,
+        mySide: nextSide,
+        flipped: nextSide === 'black',
         isSetupMode: false,
         editorTool: 'move',
         lastMoveWasDragged: false,
         history: [
           {
             board: cloneBoard(fresh),
-            turn: nextRule.firstMoveColor,
+            turn: nextSide,
             move: null,
             notation: '',
           },

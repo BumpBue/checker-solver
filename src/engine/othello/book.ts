@@ -80,7 +80,7 @@ function transformMasks(
   return [npLo >>> 0, npHi >>> 0, noLo >>> 0, noHi >>> 0];
 }
 
-function canonicalizePosition(
+export function canonicalizePosition(
   pLo: number,
   pHi: number,
   oLo: number,

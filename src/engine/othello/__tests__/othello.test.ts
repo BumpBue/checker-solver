@@ -271,6 +271,22 @@ describe('Othello Opening Book, Midgame Heatmap & Exact Endgame Solver', () => {
     expect(result.evalScore).toBe(0);
   });
 
+  it('assigns identical root scores across all 4 dihedral-symmetric opening moves (D3, C4, F5, E6)', () => {
+    const init = createInitialOthelloBoard();
+    const result = searchOthello(init, 'black', {
+      preset: 'balanced',
+      maxDepth: 8,
+      maxTimeMs: 1500,
+    });
+
+    expect(result.moveScores.length).toBe(4);
+    const firstScore = result.moveScores[0].score;
+    for (const ms of result.moveScores) {
+      expect(ms.score).toBe(firstScore);
+    }
+    expect(result.moveScores.filter((m) => m.isBest).length).toBe(1);
+  });
+
   it('respects shouldStop abort signal immediately without crashing', () => {
     const bb = createInitialOthelloBoard();
     let calls = 0;

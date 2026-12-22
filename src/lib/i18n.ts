@@ -5,6 +5,7 @@ export interface Dictionary {
   appSubtitle: string;
   gameCheckers: string;
   gameOthello: string;
+  gameOthelloShort: string;
   othelloBlackFirst: string;
   othelloWhite: string;
   othelloBlackShort: string;
@@ -151,6 +152,7 @@ export const DICTIONARIES: Record<Locale, Dictionary> = {
     appSubtitle: 'สตูดิโอวิเคราะห์กลยุทธ์หมากกระดานและคำนวณตาเดินแนะนำ',
     gameCheckers: 'หมากฮอส',
     gameOthello: 'หมากหนีบ (Othello)',
+    gameOthelloShort: 'หมากหนีบ',
     othelloBlackFirst: 'ดำ (เริ่มก่อน)',
     othelloWhite: 'ขาว',
     othelloBlackShort: 'ดำ',
@@ -228,7 +230,7 @@ export const DICTIONARIES: Record<Locale, Dictionary> = {
     moveHistory: 'ประวัติตาเดิน',
     noMovesYet: 'ยังไม่มีประวัติตาเดิน',
     startPosition: 'ตำแหน่งเริ่มต้น',
-    setupMode: 'จัดกระดาน',
+    setupMode: 'จัดหมาก',
     exitSetupMode: 'เสร็จสิ้น',
     setupModeBannerTitle: 'โหมดจัดกระดาน',
     setupModeBannerDesc: 'คลิกหรือลากเพื่อวาง/ลบหมาก และเลือกฝ่ายที่จะเริ่มเดิน',
@@ -245,7 +247,7 @@ export const DICTIONARIES: Record<Locale, Dictionary> = {
     resetBoard: 'เริ่มใหม่',
     resetToRuleDefault: 'รีเซ็ต',
     clearBoard: 'ล้างกระดาน',
-    flipBoard: 'กลับด้าน',
+    flipBoard: 'พลิก',
     copyShareLink: 'แชร์',
     linkCopied: 'คัดลอกแล้ว',
     coordsToggle: 'พิกัดช่อง',
@@ -295,6 +297,7 @@ export const DICTIONARIES: Record<Locale, Dictionary> = {
     appSubtitle: 'Tactical Board Game Analysis Studio & Best Move Engine',
     gameCheckers: 'Checkers',
     gameOthello: 'Othello',
+    gameOthelloShort: 'Othello',
     othelloBlackFirst: 'Black (First)',
     othelloWhite: 'White',
     othelloBlackShort: 'Black',

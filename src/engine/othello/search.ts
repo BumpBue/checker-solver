@@ -10,7 +10,7 @@ import {
   maskToSquares,
   popcount64,
 } from './bitboard';
-import { lookupOpeningBook } from './book';
+import { canonicalizePosition, lookupOpeningBook } from './book';
 import { evaluateOthello } from './eval';
 import {
   OTHELLO_PRESETS,
@@ -651,9 +651,17 @@ function buildResultSnapshot(
   isExact: boolean,
   ctx: SearchContext,
   jobId?: number,
-  isBook?: boolean
+  isBook?: boolean,
+  preferredTieSquare?: number | null
 ): OthelloSearchResult {
-  const sorted = [...moveScores].sort((a, b) => b.score - a.score);
+  const sorted = [...moveScores].sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score;
+    if (preferredTieSquare !== null && preferredTieSquare !== undefined) {
+      if (a.square === preferredTieSquare) return -1;
+      if (b.square === preferredTieSquare) return 1;
+    }
+    return a.square - b.square;
+  });
   const bestScore = sorted.length > 0 ? sorted[0].score : 0;
   const bestMove = sorted.length > 0 ? sorted[0].square : null;
   const bestPv = sorted.length > 0 ? sorted[0].pv : [];
@@ -736,31 +744,99 @@ export function searchOthello(
   const bookMove = emptyCount >= 46 ? lookupOpeningBook(pLo, pHi, oLo, oHi) : null;
   const hasValidBookMove = bookMove !== null && legalSquares.includes(bookMove);
 
-  // Precompute child bitboards for each root legal move
-  const rootChildren = legalSquares.map((sq) => {
+  // Precompute child bitboards and deduplicate dihedral-symmetric root moves
+  // so mathematically identical moves (e.g. D3/C4/F5/E6 on move 1) always receive the exact same score!
+  interface RootEquivalenceGroup {
+    sq: number;
+    allSquares: number[];
+    nextPLo: number;
+    nextPHi: number;
+    nextOLo: number;
+    nextOHi: number;
+    lastScore: number;
+  }
+
+  const groupMap = new Map<string, RootEquivalenceGroup>();
+  const rootChildren: RootEquivalenceGroup[] = [];
+
+  for (const sq of legalSquares) {
     computeFlipMask(pLo, pHi, oLo, oHi, sq, flip);
     const mLo = sq < 32 ? 1 << sq : 0;
     const mHi = sq >= 32 ? 1 << (sq - 32) : 0;
-    return {
-      sq,
-      nextPLo: (pLo | mLo | flip.lo) >>> 0,
-      nextPHi: (pHi | mHi | flip.hi) >>> 0,
-      nextOLo: (oLo & ~flip.lo) >>> 0,
-      nextOHi: (oHi & ~flip.hi) >>> 0,
-      lastScore: sq === bookMove ? 9000 : STATIC_SQUARE_PRIORITY[sq],
-    };
-  });
+    const nextPLo = (pLo | mLo | flip.lo) >>> 0;
+    const nextPHi = (pHi | mHi | flip.hi) >>> 0;
+    const nextOLo = (oLo & ~flip.lo) >>> 0;
+    const nextOHi = (oHi & ~flip.hi) >>> 0;
+
+    // Canonicalize child position (opponent to move: o = nextO, p = nextP)
+    const { key } = canonicalizePosition(nextOLo, nextOHi, nextPLo, nextPHi);
+    const existing = groupMap.get(key);
+    if (existing) {
+      existing.allSquares.push(sq);
+      // Prefer the book move as the representative of its symmetry class
+      if (sq === bookMove) {
+        existing.sq = sq;
+        existing.nextPLo = nextPLo;
+        existing.nextPHi = nextPHi;
+        existing.nextOLo = nextOLo;
+        existing.nextOHi = nextOHi;
+        existing.lastScore = 9000;
+      }
+    } else {
+      const grp: RootEquivalenceGroup = {
+        sq,
+        allSquares: [sq],
+        nextPLo,
+        nextPHi,
+        nextOLo,
+        nextOHi,
+        lastScore: sq === bookMove ? 9000 : STATIC_SQUARE_PRIORITY[sq],
+      };
+      groupMap.set(key, grp);
+      rootChildren.push(grp);
+    }
+  }
+
+  // Helper to expand equivalence group scores to all legal root squares identically
+  const expandGroupScores = (
+    groupEntries: Array<{
+      group: RootEquivalenceGroup;
+      score: number;
+      isExact: boolean;
+      pv: number[];
+    }>
+  ): OthelloMoveScore[] => {
+    const expanded: OthelloMoveScore[] = [];
+    for (const entry of groupEntries) {
+      for (const sq of entry.group.allSquares) {
+        expanded.push({
+          square: sq,
+          score: entry.score,
+          isExact: entry.isExact,
+          isBest: false,
+          pv: sq === entry.group.sq ? entry.pv : [sq],
+        });
+      }
+    }
+    return expanded;
+  };
 
   // Initial static ordering (book move first, then corners, etc.)
   rootChildren.sort((a, b) => b.lastScore - a.lastScore);
 
   let latestResult: OthelloSearchResult | null = null;
+  const preferredTieSq = hasValidBookMove ? bookMove : null;
 
   // Phase 3: Exact Endgame Solver when emptyCount <= exactThreshold
   if (emptyCount <= exactThreshold) {
     // Emit a fast midgame preview first when emptyCount >= 10 so heatmap appears immediately
     if (emptyCount >= 10 && options.onProgress) {
-      const previewScores: OthelloMoveScore[] = [];
+      const previewGroups: Array<{
+        group: RootEquivalenceGroup;
+        score: number;
+        isExact: boolean;
+        pv: number[];
+      }> = [];
       for (const child of rootChildren) {
         const sc = -negamaxMidgame(
           child.nextOLo,
@@ -777,30 +853,35 @@ export function searchOthello(
         ) | 0;
         if (ctx.aborted) break;
         child.lastScore = sc;
-        previewScores.push({
-          square: child.sq,
+        previewGroups.push({
+          group: child,
           score: sc,
           isExact: false,
-          isBest: false,
           pv: extractPvFromTT(pLo, pHi, oLo, oHi, child.sq, 10),
         });
       }
-      if (!ctx.aborted && previewScores.length === rootChildren.length) {
+      if (!ctx.aborted && previewGroups.length === rootChildren.length) {
         rootChildren.sort((a, b) => b.lastScore - a.lastScore);
         latestResult = buildResultSnapshot(
-          previewScores,
+          expandGroupScores(previewGroups),
           Math.min(4, emptyCount),
           false,
           ctx,
           options.jobId,
-          false
+          false,
+          preferredTieSq
         );
         options.onProgress(latestResult);
       }
     }
 
-    // Exact solve every root move
-    const exactScores: OthelloMoveScore[] = [];
+    // Exact solve every unique symmetry class
+    const exactGroups: Array<{
+      group: RootEquivalenceGroup;
+      score: number;
+      isExact: boolean;
+      pv: number[];
+    }> = [];
     let completedExact = true;
 
     for (const child of rootChildren) {
@@ -820,23 +901,23 @@ export function searchOthello(
         completedExact = false;
         break;
       }
-      exactScores.push({
-        square: child.sq,
+      exactGroups.push({
+        group: child,
         score: sc,
         isExact: true,
-        isBest: false,
         pv: extractPvFromTT(pLo, pHi, oLo, oHi, child.sq, Math.min(12, emptyCount)),
       });
     }
 
-    if (completedExact && exactScores.length === rootChildren.length) {
+    if (completedExact && exactGroups.length === rootChildren.length) {
       const finalExact = buildResultSnapshot(
-        exactScores,
+        expandGroupScores(exactGroups),
         emptyCount,
         true,
         ctx,
         options.jobId,
-        false
+        false,
+        preferredTieSq
       );
       return finalExact;
     }
@@ -847,7 +928,7 @@ export function searchOthello(
     }
   }
 
-  // Phase 1 & 2: Iterative Deepening Midgame Search (all root legal moves evaluated!)
+  // Phase 1 & 2: Iterative Deepening Midgame Search (all unique root symmetry classes evaluated!)
   const maxMidDepth = Math.min(targetDepth, emptyCount);
   const depths: number[] = [];
   if (maxMidDepth >= 2) depths.push(2);
@@ -859,7 +940,12 @@ export function searchOthello(
   }
 
   for (const depth of depths) {
-    const iterScores: OthelloMoveScore[] = [];
+    const iterGroups: Array<{
+      group: RootEquivalenceGroup;
+      score: number;
+      isExact: boolean;
+      pv: number[];
+    }> = [];
     let iterComplete = true;
 
     for (const child of rootChildren) {
@@ -881,32 +967,19 @@ export function searchOthello(
         break;
       }
       child.lastScore = sc;
-      iterScores.push({
-        square: child.sq,
+      iterGroups.push({
+        group: child,
         score: sc,
         isExact: false,
-        isBest: false,
         pv: extractPvFromTT(pLo, pHi, oLo, oHi, child.sq, Math.min(10, depth)),
       });
     }
 
     if (!iterComplete) break;
 
-    // If we have a valid Opening Book move and it's competitive, nudge it slightly to tie-break cleanly
-    if (hasValidBookMove && bookMove !== null) {
-      const bookEntry = iterScores.find((ms) => ms.square === bookMove);
-      if (bookEntry) {
-        const bestNonBook = iterScores.reduce(
-          (acc, ms) => (ms.square !== bookMove && ms.score > acc ? ms.score : acc),
-          -INF
-        );
-        if (bookEntry.score >= bestNonBook - 45) {
-          bookEntry.score = Math.max(bookEntry.score, bestNonBook + 5);
-        }
-      }
-    }
+    const iterScores = expandGroupScores(iterGroups);
 
-    // Reorder root moves for next iteration
+    // Reorder root groups for next iteration
     rootChildren.sort((a, b) => b.lastScore - a.lastScore);
 
     latestResult = buildResultSnapshot(
@@ -915,14 +988,15 @@ export function searchOthello(
       false,
       ctx,
       options.jobId,
-      hasValidBookMove && iterScores.some((m) => m.square === bookMove)
+      hasValidBookMove && iterScores.some((m) => m.square === bookMove),
+      preferredTieSq
     );
 
     if (options.onProgress) {
       options.onProgress(latestResult);
     }
 
-    // If opening book hit and we've already evaluated all moves to depth >= 6, we can stop early on fast preset
+    // If opening book hit and we've already evaluated all moves to depth >= 8, we can stop early on fast preset
     if (hasValidBookMove && depth >= Math.min(8, maxMidDepth) && options.preset === 'fast') {
       break;
     }
@@ -938,19 +1012,26 @@ export function searchOthello(
   }
 
   // Emergency fallback (e.g. instant abort): static 1-ply scores
-  const fallbackScores: OthelloMoveScore[] = rootChildren.map((child) => ({
-    square: child.sq,
+  const fallbackGroups = rootChildren.map((child) => ({
+    group: child,
     score: -evaluateOthello(
       child.nextOLo,
       child.nextOHi,
       child.nextPLo,
       child.nextPHi,
       emptyCount - 1
-    ),
+    ) | 0,
     isExact: false,
-    isBest: false,
     pv: [child.sq],
   }));
 
-  return buildResultSnapshot(fallbackScores, 1, false, ctx, options.jobId, hasValidBookMove);
+  return buildResultSnapshot(
+    expandGroupScores(fallbackGroups),
+    1,
+    false,
+    ctx,
+    options.jobId,
+    hasValidBookMove,
+    preferredTieSq
+  );
 }

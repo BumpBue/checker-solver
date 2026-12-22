@@ -142,18 +142,31 @@ describe('Worker jobId Cancellation & State Synchronization', () => {
     state = solverReducer(state, { type: 'SET_PV_PREVIEW', index: 0 });
     expect(state.pvPreviewIndex).toBe(0);
 
-    // Switch to International 10x10
+    // Switch to International 10x10 (Red moves first -> mySide auto-syncs to 'red')
     state = solverReducer(state, {
       type: 'SWITCH_PRESET',
       presetId: 'international',
     });
     expect(state.rule.boardSize).toBe(10);
     expect(state.board.length).toBe(100);
+    expect(state.turn).toBe('red');
+    expect(state.mySide).toBe('red');
+    expect(shouldAutoRunSolver(state, true)).toBe(true);
     expect(state.chainState).toBeNull();
     expect(state.pvPreviewIndex).toBeNull();
     expect(state.history.length).toBe(1);
     expect(state.historyIdx).toBe(0);
     expect(getEffectiveSearchResult(state)).toBeNull();
+
+    // Switch back to Thai 8x8 (Black moves first -> mySide auto-syncs back to 'black')
+    const backToThai = solverReducer(state, {
+      type: 'SWITCH_PRESET',
+      presetId: 'thai',
+    });
+    expect(backToThai.rule.boardSize).toBe(8);
+    expect(backToThai.turn).toBe('black');
+    expect(backToThai.mySide).toBe('black');
+    expect(shouldAutoRunSolver(backToThai, true)).toBe(true);
 
     // Custom Rules switch from 10x10 (startingRows: 4) back to 8x8 safely clamps startingRows
     state = solverReducer(state, {

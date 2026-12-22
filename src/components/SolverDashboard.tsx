@@ -794,6 +794,11 @@ export function SolverDashboard() {
     othelloCounts.empty <= OTHELLO_PRESETS[othelloPreset].exactEndgameEmpty ||
     Boolean(othelloState.searchResult?.isExact);
 
+  const handleCycleTheme = useCallback(() => {
+    const order: BoardThemeId[] = ['emerald', 'walnut', 'slate'];
+    setThemeId((prev) => order[(order.indexOf(prev) + 1) % order.length]);
+  }, []);
+
   const handleSwitchGame = useCallback(
     (nextGame: ActiveGame) => {
       if (nextGame === activeGame) return;
@@ -807,9 +812,9 @@ export function SolverDashboard() {
     <div className="min-h-dvh lg:h-dvh lg:max-h-dvh lg:overflow-hidden flex flex-col studio-canvas text-slate-100">
       {/* Compact Top Bar */}
       <header className="shrink-0 border-b border-slate-800/80 bg-[#0b1019]/90 backdrop-blur-md z-30">
-        <div className="max-w-[1600px] mx-auto px-3 sm:px-5 py-2 lg:py-0 lg:h-14 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2">
+        <div className="max-w-[1600px] mx-auto px-2.5 sm:px-5 py-1.5 lg:py-0 lg:h-14 flex flex-wrap lg:flex-nowrap items-center justify-between gap-1.5 sm:gap-2">
           {/* App Brand + Game Switcher */}
-          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
             <div className="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/35 shadow-inner flex items-center justify-center shrink-0">
               <svg viewBox="0 0 32 32" className="w-5 h-5" aria-hidden="true">
                 <rect x="4" y="4" width="10" height="10" rx="1.5" fill="#10b981" />
@@ -837,7 +842,7 @@ export function SolverDashboard() {
                 aria-selected={activeGame === 'checkers'}
                 onClick={() => handleSwitchGame('checkers')}
                 data-testid="game-tab-checkers"
-                className={`min-h-11 lg:min-h-7 px-2.5 rounded-md text-xs font-semibold transition-all whitespace-nowrap ${
+                className={`min-h-11 lg:min-h-7 px-2 sm:px-2.5 rounded-md text-xs font-semibold transition-all whitespace-nowrap ${
                   activeGame === 'checkers'
                     ? 'bg-emerald-600/25 border border-emerald-500/60 text-emerald-100 shadow-sm'
                     : 'border border-transparent text-slate-400 hover:text-slate-200'
@@ -851,29 +856,30 @@ export function SolverDashboard() {
                 aria-selected={activeGame === 'othello'}
                 onClick={() => handleSwitchGame('othello')}
                 data-testid="game-tab-othello"
-                className={`min-h-11 lg:min-h-7 px-2.5 rounded-md text-xs font-semibold transition-all whitespace-nowrap ${
+                className={`min-h-11 lg:min-h-7 px-2 sm:px-2.5 rounded-md text-xs font-semibold transition-all whitespace-nowrap ${
                   activeGame === 'othello'
                     ? 'bg-emerald-600/25 border border-emerald-500/60 text-emerald-100 shadow-sm'
                     : 'border border-transparent text-slate-400 hover:text-slate-200'
                 }`}
               >
-                {dict.gameOthello}
+                <span className="sm:hidden">{dict.gameOthelloShort}</span>
+                <span className="hidden sm:inline">{dict.gameOthello}</span>
               </button>
             </div>
           </div>
 
           {/* Center Tactical Bar: Adapts Contextually to Checkers vs Othello */}
           {activeGame === 'checkers' ? (
-            <div className="flex flex-wrap items-center gap-2 order-3 lg:order-2 w-full lg:w-auto justify-between lg:justify-center">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 order-3 lg:order-2 w-full lg:w-auto justify-between lg:justify-center">
               {/* Ruleset Selector + 8x8 / 10x10 Badge + Custom Rules Trigger */}
-              <div className="flex items-center gap-1.5 min-w-0 flex-1 sm:flex-initial">
-                <div className="relative flex items-center min-w-0 flex-1 sm:flex-initial">
+              <div className="flex items-center gap-1.5 w-full sm:w-auto min-w-0">
+                <div className="relative flex items-center flex-1 sm:flex-initial min-w-0">
                   <select
                     value={state.rule.id}
                     onChange={(e) => handlePresetChange(e.target.value)}
                     aria-label={dict.rulesetAndRules}
                     data-testid="ruleset-select"
-                    className="min-h-11 lg:min-h-9 w-full sm:w-auto max-w-[190px] xl:max-w-[230px] pl-2.5 pr-7 py-1 rounded-lg bg-slate-900/95 border border-slate-800 hover:border-slate-700 text-xs font-medium text-slate-100 focus:outline-none focus:ring-1 focus:ring-emerald-500 truncate transition-colors"
+                    className="min-h-11 lg:min-h-9 w-full min-w-[140px] sm:min-w-0 sm:w-auto sm:max-w-[190px] xl:max-w-[230px] pl-2.5 pr-7 py-1 rounded-lg bg-slate-900/95 border border-slate-800 hover:border-slate-700 text-xs font-medium text-slate-100 focus:outline-none focus:ring-1 focus:ring-emerald-500 truncate transition-colors"
                   >
                     {state.rule.id === 'custom' && (
                       <option value="custom">
@@ -959,7 +965,7 @@ export function SolverDashboard() {
                   type="button"
                   onClick={() => handleMySideChange('red')}
                   data-testid="my-side-red"
-                  className={`min-h-9 lg:min-h-7 px-2 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap ${
+                  className={`min-h-11 sm:min-h-8 lg:min-h-7 px-2.5 sm:px-2 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap ${
                     state.mySide === 'red'
                       ? 'bg-red-600/25 border border-red-500/60 text-red-100 shadow-sm'
                       : 'border border-transparent text-slate-400 hover:text-slate-200'
@@ -972,7 +978,7 @@ export function SolverDashboard() {
                   type="button"
                   onClick={() => handleMySideChange('black')}
                   data-testid="my-side-black"
-                  className={`min-h-9 lg:min-h-7 px-2 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap ${
+                  className={`min-h-11 sm:min-h-8 lg:min-h-7 px-2.5 sm:px-2 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap ${
                     state.mySide === 'black'
                       ? 'bg-slate-700/85 border border-slate-400/60 text-slate-50 shadow-sm'
                       : 'border border-transparent text-slate-400 hover:text-slate-200'
@@ -985,10 +991,10 @@ export function SolverDashboard() {
             </div>
           ) : (
             <div
-              className="flex flex-wrap items-center gap-2 order-3 lg:order-2 w-full lg:w-auto justify-between lg:justify-center"
+              className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 sm:gap-2 order-3 lg:order-2 w-full lg:w-auto justify-between lg:justify-center"
               data-testid="othello-topbar-controls"
             >
-              {/* Othello My Side Switcher (Black First / White) */}
+              {/* Othello My Side Switcher (Compact on Mobile -> 2-row header <= 125px) */}
               <div
                 className="min-h-11 lg:min-h-9 flex items-center rounded-lg bg-slate-900/95 border border-slate-800 p-0.5 shrink-0"
                 role="group"
@@ -1003,14 +1009,15 @@ export function SolverDashboard() {
                     othelloDispatch({ type: 'SET_MY_SIDE', side: 'black' })
                   }
                   data-testid="othello-side-black"
-                  className={`min-h-9 lg:min-h-7 px-2.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap ${
+                  className={`min-h-11 sm:min-h-8 lg:min-h-7 px-2 sm:px-2.5 rounded-md text-xs font-semibold flex items-center gap-1 sm:gap-1.5 transition-all whitespace-nowrap ${
                     othelloState.mySide === 'black'
                       ? 'bg-slate-700/90 border border-slate-400/65 text-slate-50 shadow-sm'
                       : 'border border-transparent text-slate-400 hover:text-slate-200'
                   }`}
                 >
                   <span className="w-2.5 h-2.5 rounded-full bg-slate-950 ring-1 ring-slate-300/80 shrink-0" />
-                  <span>{dict.othelloBlackFirst}</span>
+                  <span className="sm:hidden">{dict.othelloBlackShort}</span>
+                  <span className="hidden sm:inline">{dict.othelloBlackFirst}</span>
                 </button>
                 <button
                   type="button"
@@ -1018,7 +1025,7 @@ export function SolverDashboard() {
                     othelloDispatch({ type: 'SET_MY_SIDE', side: 'white' })
                   }
                   data-testid="othello-side-white"
-                  className={`min-h-9 lg:min-h-7 px-2.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap ${
+                  className={`min-h-11 sm:min-h-8 lg:min-h-7 px-2 sm:px-2.5 rounded-md text-xs font-semibold flex items-center gap-1 sm:gap-1.5 transition-all whitespace-nowrap ${
                     othelloState.mySide === 'white'
                       ? 'bg-slate-100/95 border border-slate-300 text-slate-950 shadow-sm'
                       : 'border border-transparent text-slate-400 hover:text-slate-200'
@@ -1030,26 +1037,26 @@ export function SolverDashboard() {
               </div>
 
               {/* Live Disc Counter (Black X : White Y) + Empty Counter + EXACT Badge */}
-              <div className="flex items-center gap-1.5 shrink-0">
+              <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
                 <div
-                  className="min-h-11 lg:min-h-9 px-3 rounded-lg bg-slate-900/95 border border-slate-800 flex items-center gap-2 text-xs font-mono tabular-nums font-bold"
+                  className="min-h-11 lg:min-h-9 px-2 sm:px-3 rounded-lg bg-slate-900/95 border border-slate-800 flex items-center gap-1.5 sm:gap-2 text-xs font-mono tabular-nums font-bold"
                   data-testid="othello-disc-counter"
                 >
-                  <span className="flex items-center gap-1.5 text-slate-100">
+                  <span className="flex items-center gap-1 text-slate-100">
                     <span className="w-2.5 h-2.5 rounded-full bg-slate-950 ring-1 ring-slate-300/80 shrink-0" />
-                    <span>{dict.othelloBlackShort}</span>
+                    <span className="hidden sm:inline">{dict.othelloBlackShort}</span>
                     <span className="text-emerald-300">{othelloCounts.black}</span>
                   </span>
                   <span className="text-slate-600">:</span>
-                  <span className="flex items-center gap-1.5 text-slate-100">
+                  <span className="flex items-center gap-1 text-slate-100">
                     <span className="w-2.5 h-2.5 rounded-full bg-slate-100 ring-1 ring-slate-400 shrink-0" />
-                    <span>{dict.othelloWhiteShort}</span>
+                    <span className="hidden sm:inline">{dict.othelloWhiteShort}</span>
                     <span className="text-slate-200">{othelloCounts.white}</span>
                   </span>
                 </div>
 
                 <div
-                  className="min-h-11 lg:min-h-9 px-2.5 rounded-lg bg-slate-900/95 border border-slate-800 flex items-center gap-1.5 text-xs font-mono tabular-nums text-slate-300 whitespace-nowrap"
+                  className="min-h-11 lg:min-h-9 px-2 sm:px-2.5 rounded-lg bg-slate-900/95 border border-slate-800 flex items-center gap-1 text-xs font-mono tabular-nums text-slate-300 whitespace-nowrap"
                   data-testid="othello-empty-counter"
                 >
                   <span className="text-slate-400 font-sans text-[11px]">
@@ -1062,10 +1069,10 @@ export function SolverDashboard() {
 
                 {othelloExactActive && (
                   <span
-                    className="min-h-9 px-2 rounded-lg bg-emerald-500/20 border border-emerald-400/65 text-emerald-200 text-[11px] font-mono font-bold flex items-center gap-1 whitespace-nowrap"
+                    className="min-h-11 lg:min-h-9 px-1.5 sm:px-2 rounded-lg bg-emerald-500/20 border border-emerald-400/65 text-emerald-200 text-[10px] sm:text-[11px] font-mono font-bold flex items-center gap-1 whitespace-nowrap"
                     data-testid="othello-topbar-exact"
                   >
-                    <Sparkles className="w-3 h-3" strokeWidth={2} />
+                    <Sparkles className="w-3 h-3 hidden sm:inline" strokeWidth={2} />
                     <span>{dict.othelloExactBadge}</span>
                   </span>
                 )}
@@ -1073,8 +1080,23 @@ export function SolverDashboard() {
             </div>
           )}
 
-          {/* Right Controls: Theme & Bilingual TH/EN Switch */}
+          {/* Right Controls: Theme (Mobile Cycle + Desktop Select) & Bilingual TH/EN Switch */}
           <div className="flex items-center gap-1.5 order-2 lg:order-3 shrink-0">
+            <button
+              type="button"
+              onClick={handleCycleTheme}
+              title={`${dict.themeLabel}: ${locale === 'th' ? theme.nameTh : theme.nameEn}`}
+              aria-label={dict.themeLabel}
+              data-testid="mobile-theme-cycle"
+              className="sm:hidden min-h-11 min-w-11 px-2 rounded-lg bg-slate-900/95 border border-slate-800 hover:border-slate-700 active:scale-[0.97] text-slate-200 flex items-center justify-center gap-1 transition-all shrink-0"
+            >
+              <Palette className="w-4 h-4 text-emerald-400 shrink-0" strokeWidth={1.75} />
+              <span
+                className="w-2.5 h-2.5 rounded-full ring-1 ring-white/40 shrink-0"
+                style={{ backgroundColor: theme.darkSquare }}
+              />
+            </button>
+
             <div className="relative hidden sm:flex items-center">
               <Palette
                 className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 pointer-events-none"
@@ -1511,7 +1533,7 @@ export function SolverDashboard() {
                   type="button"
                   onClick={() => setAutoSolve((v) => !v)}
                   title={dict.autoSolve}
-                  className={`min-h-8 px-2 py-1 rounded-lg border text-[11px] font-semibold flex items-center gap-1 transition-all active:scale-[0.97] whitespace-nowrap ${
+                  className={`min-h-11 min-w-11 sm:min-h-8 sm:min-w-0 px-2 py-1 rounded-lg border text-[11px] font-semibold flex items-center justify-center gap-1 transition-all active:scale-[0.97] whitespace-nowrap ${
                     autoSolve
                       ? 'bg-emerald-500/15 border-emerald-500/45 text-emerald-300'
                       : 'bg-slate-950/90 border-slate-800 text-slate-400 hover:text-slate-200'
@@ -1531,7 +1553,7 @@ export function SolverDashboard() {
                       ? dict.apiMode
                       : dict.workerMode
                   }
-                  className={`min-h-8 px-2 py-1 rounded-lg border text-[11px] font-mono font-semibold flex items-center gap-1 transition-all active:scale-[0.97] whitespace-nowrap ${
+                  className={`min-h-11 sm:min-h-8 px-2.5 sm:px-2 py-1 rounded-lg border text-[11px] font-mono font-semibold flex items-center justify-center gap-1 transition-all active:scale-[0.97] whitespace-nowrap ${
                     activeEngineModeApi
                       ? 'bg-indigo-500/15 border-indigo-500/45 text-indigo-300'
                       : 'bg-slate-950/90 border-slate-800 text-slate-300 hover:border-slate-700'
@@ -1664,7 +1686,7 @@ export function SolverDashboard() {
                     key={p.id}
                     type="button"
                     onClick={() => setSearchPreset(p.id)}
-                    className={`min-h-8 py-1 px-1.5 rounded-lg text-[11px] font-semibold border transition-all whitespace-nowrap ${
+                    className={`min-h-11 sm:min-h-8 py-1 px-1.5 rounded-lg text-[11px] font-semibold border transition-all whitespace-nowrap ${
                       searchPreset === p.id
                         ? 'bg-emerald-600/20 border-emerald-500/60 text-emerald-200'
                         : 'bg-[#090d14]/85 border-slate-800/85 text-slate-400 hover:text-slate-200 hover:border-slate-700'
@@ -1728,7 +1750,7 @@ export function SolverDashboard() {
                             index: isSelectedPv ? null : idx,
                           })
                         }
-                        className={`min-h-8 px-2 py-1 rounded-md text-[11px] font-mono tabular-nums border shrink-0 whitespace-nowrap transition-all ${
+                        className={`min-h-11 sm:min-h-8 px-2 py-1 rounded-md text-[11px] font-mono tabular-nums border shrink-0 whitespace-nowrap transition-all ${
                           isSelectedPv
                             ? 'bg-amber-500/25 border-amber-400 text-amber-100 font-bold'
                             : idx === 0
@@ -1759,7 +1781,7 @@ export function SolverDashboard() {
                       dispatch({ type: 'SET_CANDIDATE_PREVIEW', move: null })
                     }
                     onClick={() => handleExecuteMove(cand.move, false)}
-                    className="min-h-8 px-2.5 py-1 rounded-lg bg-[#090d14]/90 hover:bg-slate-800/80 border border-slate-800 hover:border-amber-500/45 text-[11px] font-mono tabular-nums text-slate-300 flex items-center gap-2 shrink-0 whitespace-nowrap transition-all disabled:opacity-40"
+                    className="min-h-11 sm:min-h-8 px-2.5 py-1 rounded-lg bg-[#090d14]/90 hover:bg-slate-800/80 border border-slate-800 hover:border-amber-500/45 text-[11px] font-mono tabular-nums text-slate-300 flex items-center gap-2 shrink-0 whitespace-nowrap transition-all disabled:opacity-40"
                   >
                     <span className="text-slate-500 font-bold">#{idx + 2}</span>
                     <span className="font-semibold text-slate-200">
@@ -1780,17 +1802,17 @@ export function SolverDashboard() {
             data-testid="controls-history-card"
           >
             {/* Touch-Safe Board Controls Row */}
-            <div className="shrink-0 grid grid-cols-4 sm:grid-cols-7 gap-1.5">
+            <div className="shrink-0 grid grid-cols-4 sm:grid-cols-7 gap-1">
               <button
                 type="button"
                 disabled={state.historyIdx <= 0}
                 onClick={handleUndo}
                 title={`${dict.undo} (Ctrl+Z)`}
                 data-testid="undo-btn"
-                className="min-h-11 lg:min-h-9 px-1.5 rounded-lg bg-[#090d14]/90 hover:bg-slate-800/85 active:scale-[0.97] disabled:opacity-35 disabled:pointer-events-none border border-slate-800/90 text-slate-200 text-[11px] font-medium flex flex-col sm:flex-row items-center justify-center gap-1 transition-all whitespace-nowrap"
+                className="min-h-11 lg:min-h-9 px-1 rounded-lg bg-[#090d14]/90 hover:bg-slate-800/85 active:scale-[0.97] disabled:opacity-35 disabled:pointer-events-none border border-slate-800/90 text-slate-200 text-[11px] leading-tight font-medium flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 transition-all whitespace-nowrap"
               >
                 <Undo2 className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
-                <span className="truncate">{dict.undo}</span>
+                <span>{dict.undo}</span>
               </button>
 
               <button
@@ -1799,10 +1821,10 @@ export function SolverDashboard() {
                 onClick={handleRedo}
                 title={`${dict.redo} (Ctrl+Y)`}
                 data-testid="redo-btn"
-                className="min-h-11 lg:min-h-9 px-1.5 rounded-lg bg-[#090d14]/90 hover:bg-slate-800/85 active:scale-[0.97] disabled:opacity-35 disabled:pointer-events-none border border-slate-800/90 text-slate-200 text-[11px] font-medium flex flex-col sm:flex-row items-center justify-center gap-1 transition-all whitespace-nowrap"
+                className="min-h-11 lg:min-h-9 px-1 rounded-lg bg-[#090d14]/90 hover:bg-slate-800/85 active:scale-[0.97] disabled:opacity-35 disabled:pointer-events-none border border-slate-800/90 text-slate-200 text-[11px] leading-tight font-medium flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 transition-all whitespace-nowrap"
               >
                 <Redo2 className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
-                <span className="truncate">{dict.redo}</span>
+                <span>{dict.redo}</span>
               </button>
 
               <button
@@ -1810,10 +1832,10 @@ export function SolverDashboard() {
                 onClick={() => dispatch({ type: 'FLIP_BOARD' })}
                 title={`${dict.flipBoard} (F)`}
                 data-testid="flip-btn"
-                className="min-h-11 lg:min-h-9 px-1.5 rounded-lg bg-[#090d14]/90 hover:bg-slate-800/85 active:scale-[0.97] border border-slate-800/90 text-slate-200 text-[11px] font-medium flex flex-col sm:flex-row items-center justify-center gap-1 transition-all whitespace-nowrap"
+                className="min-h-11 lg:min-h-9 px-1 rounded-lg bg-[#090d14]/90 hover:bg-slate-800/85 active:scale-[0.97] border border-slate-800/90 text-slate-200 text-[11px] leading-tight font-medium flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 transition-all whitespace-nowrap"
               >
                 <ArrowUpDown className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
-                <span className="truncate">{dict.flipBoard}</span>
+                <span>{dict.flipBoard}</span>
               </button>
 
               <button
@@ -1821,7 +1843,7 @@ export function SolverDashboard() {
                 onClick={cycleCoordMode}
                 title={dict.coordsToggle}
                 data-testid="coords-btn"
-                className="min-h-11 lg:min-h-9 px-1.5 rounded-lg bg-[#090d14]/90 hover:bg-slate-800/85 active:scale-[0.97] border border-slate-800/90 text-slate-200 text-[11px] font-mono font-medium flex flex-col sm:flex-row items-center justify-center gap-1 transition-all whitespace-nowrap"
+                className="min-h-11 lg:min-h-9 px-1 rounded-lg bg-[#090d14]/90 hover:bg-slate-800/85 active:scale-[0.97] border border-slate-800/90 text-slate-200 text-[11px] leading-tight font-mono font-medium flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 transition-all whitespace-nowrap"
               >
                 <Hash className="w-3.5 h-3.5 text-slate-400 shrink-0" strokeWidth={1.75} />
                 <span>{coordBadgeText}</span>
@@ -1832,10 +1854,10 @@ export function SolverDashboard() {
                 onClick={handleResetBoard}
                 title={dict.resetBoard}
                 data-testid="reset-btn"
-                className="min-h-11 lg:min-h-9 px-1.5 rounded-lg bg-[#090d14]/90 hover:bg-slate-800/85 active:scale-[0.97] border border-slate-800/90 text-slate-200 text-[11px] font-medium flex flex-col sm:flex-row items-center justify-center gap-1 transition-all whitespace-nowrap"
+                className="min-h-11 lg:min-h-9 px-1 rounded-lg bg-[#090d14]/90 hover:bg-slate-800/85 active:scale-[0.97] border border-slate-800/90 text-slate-200 text-[11px] leading-tight font-medium flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 transition-all whitespace-nowrap"
               >
                 <RotateCcw className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
-                <span className="truncate">{dict.resetBoard}</span>
+                <span>{dict.resetBoard}</span>
               </button>
 
               <button
@@ -1843,28 +1865,28 @@ export function SolverDashboard() {
                 onClick={() => handleToggleSetupMode()}
                 title={dict.setupMode}
                 data-testid="setup-mode-toggle"
-                className={`min-h-11 lg:min-h-9 px-1.5 rounded-lg border text-[11px] font-semibold flex flex-col sm:flex-row items-center justify-center gap-1 transition-all active:scale-[0.97] whitespace-nowrap ${
+                className={`min-h-11 lg:min-h-9 px-1 rounded-lg border text-[11px] leading-tight font-semibold flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 transition-all active:scale-[0.97] whitespace-nowrap ${
                   state.isSetupMode
                     ? 'bg-sky-500/20 border-sky-400 text-sky-200'
                     : 'bg-[#090d14]/90 hover:bg-slate-800/85 border-slate-800/90 text-slate-200'
                 }`}
               >
                 <Wrench className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
-                <span className="truncate">{dict.setupMode}</span>
+                <span>{dict.setupMode}</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleCopyShareLink}
                 title={dict.copyShareLink}
-                className="min-h-11 lg:min-h-9 px-1.5 rounded-lg bg-[#090d14]/90 hover:bg-slate-800/85 active:scale-[0.97] border border-slate-800/90 text-slate-200 text-[11px] font-medium flex flex-col sm:flex-row items-center justify-center gap-1 transition-all col-span-2 sm:col-span-1 whitespace-nowrap"
+                className="min-h-11 lg:min-h-9 px-1 rounded-lg bg-[#090d14]/90 hover:bg-slate-800/85 active:scale-[0.97] border border-slate-800/90 text-slate-200 text-[11px] leading-tight font-medium flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 transition-all col-span-2 sm:col-span-1 whitespace-nowrap"
               >
                 {copiedLink ? (
                   <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" strokeWidth={1.85} />
                 ) : (
                   <Share2 className="w-3.5 h-3.5 text-slate-400 shrink-0" strokeWidth={1.75} />
                 )}
-                <span className="truncate">
+                <span>
                   {copiedLink ? dict.linkCopied : dict.copyShareLink}
                 </span>
               </button>

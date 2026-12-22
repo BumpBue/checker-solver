@@ -973,16 +973,16 @@ export function OthelloWorkspace({
                 onClick={() => setShowAllScores((v) => !v)}
                 title={showAllScores ? dict.othelloHideScores : dict.othelloShowScores}
                 data-testid="othello-scores-toggle"
-                className={`min-h-8 px-2 py-1 rounded-lg border text-[11px] font-semibold flex items-center gap-1 transition-all whitespace-nowrap ${
+                className={`min-h-11 min-w-11 sm:min-h-8 sm:min-w-0 px-2 py-1 rounded-lg border text-[11px] font-semibold flex items-center justify-center gap-1 transition-all whitespace-nowrap ${
                   showAllScores
                     ? 'bg-emerald-500/15 border-emerald-500/45 text-emerald-200'
                     : 'bg-slate-950/90 border-slate-800 text-slate-400 hover:text-slate-200'
                 }`}
               >
                 {showAllScores ? (
-                  <Eye className="w-3 h-3 shrink-0" strokeWidth={1.85} />
+                  <Eye className="w-3.5 h-3.5 sm:w-3 sm:h-3 shrink-0" strokeWidth={1.85} />
                 ) : (
-                  <EyeOff className="w-3 h-3 shrink-0" strokeWidth={1.85} />
+                  <EyeOff className="w-3.5 h-3.5 sm:w-3 sm:h-3 shrink-0" strokeWidth={1.85} />
                 )}
                 <span className="hidden xl:inline">{dict.othelloShowScores}</span>
               </button>
@@ -991,13 +991,13 @@ export function OthelloWorkspace({
                 type="button"
                 onClick={() => setAutoSolve((v) => !v)}
                 title={dict.autoSolve}
-                className={`min-h-8 px-2 py-1 rounded-lg border text-[11px] font-semibold flex items-center gap-1 transition-all whitespace-nowrap ${
+                className={`min-h-11 min-w-11 sm:min-h-8 sm:min-w-0 px-2 py-1 rounded-lg border text-[11px] font-semibold flex items-center justify-center gap-1 transition-all whitespace-nowrap ${
                   autoSolve
                     ? 'bg-emerald-500/15 border-emerald-500/45 text-emerald-300'
                     : 'bg-slate-950/90 border-slate-800 text-slate-400 hover:text-slate-200'
                 }`}
               >
-                <Zap className="w-3 h-3 shrink-0" strokeWidth={1.85} />
+                <Zap className="w-3.5 h-3.5 sm:w-3 sm:h-3 shrink-0" strokeWidth={1.85} />
               </button>
 
               <button
@@ -1010,7 +1010,7 @@ export function OthelloWorkspace({
                     ? dict.apiMode
                     : dict.workerMode
                 }
-                className={`min-h-8 px-2 py-1 rounded-lg border text-[11px] font-mono font-semibold flex items-center gap-1 transition-all whitespace-nowrap ${
+                className={`min-h-11 sm:min-h-8 px-2.5 sm:px-2 py-1 rounded-lg border text-[11px] font-mono font-semibold flex items-center justify-center gap-1 transition-all whitespace-nowrap ${
                   activeEngineModeApi
                     ? 'bg-indigo-500/15 border-indigo-500/45 text-indigo-300'
                     : 'bg-slate-950/90 border-slate-800 text-slate-300 hover:border-slate-700'
@@ -1149,7 +1149,7 @@ export function OthelloWorkspace({
                 type="button"
                 data-testid={`othello-preset-${p.id}`}
                 onClick={() => onPresetChange(p.id)}
-                className={`min-h-9 py-1 px-2 rounded-lg text-[11px] font-semibold border flex items-center justify-center gap-1.5 transition-all whitespace-nowrap ${
+                className={`min-h-11 sm:min-h-9 py-1 px-2 rounded-lg text-[11px] font-semibold border flex items-center justify-center gap-1.5 transition-all whitespace-nowrap ${
                   preset === p.id
                     ? 'bg-emerald-600/20 border-emerald-500/60 text-emerald-200'
                     : 'bg-[#090d14]/85 border-slate-800/85 text-slate-400 hover:text-slate-200 hover:border-slate-700'
@@ -1199,7 +1199,7 @@ export function OthelloWorkspace({
                           index: isSelectedPv ? null : idx,
                         })
                       }
-                      className={`min-h-8 px-2 py-1 rounded-md text-[11px] font-mono tabular-nums border shrink-0 whitespace-nowrap transition-all ${
+                      className={`min-h-11 sm:min-h-8 px-2 py-1 rounded-md text-[11px] font-mono tabular-nums border shrink-0 whitespace-nowrap transition-all ${
                         isSelectedPv
                           ? 'bg-amber-500/25 border-amber-400 text-amber-100 font-bold'
                           : idx === 0
@@ -1221,17 +1221,17 @@ export function OthelloWorkspace({
           className="flex-1 min-h-[210px] rounded-xl border border-slate-800/90 bg-[#0f1623]/90 shadow-lg shadow-black/25 backdrop-blur-sm p-3.5 flex flex-col gap-3 overflow-hidden"
           data-testid="othello-controls-card"
         >
-          <div className="shrink-0 grid grid-cols-4 sm:grid-cols-7 gap-1.5">
+          <div className="shrink-0 grid grid-cols-4 sm:grid-cols-7 gap-1">
             <button
               type="button"
               disabled={state.historyIdx <= 0}
               onClick={handleUndo}
               title={`${dict.undo} (Ctrl+Z)`}
               data-testid="othello-undo-btn"
-              className="min-h-11 lg:min-h-9 px-1.5 rounded-lg bg-[#090d14]/90 hover:bg-slate-800/85 active:scale-[0.97] disabled:opacity-35 disabled:pointer-events-none border border-slate-800/90 text-slate-200 text-[11px] font-medium flex flex-col sm:flex-row items-center justify-center gap-1 transition-all whitespace-nowrap"
+              className="min-h-11 lg:min-h-9 px-1 rounded-lg bg-[#090d14]/90 hover:bg-slate-800/85 active:scale-[0.97] disabled:opacity-35 disabled:pointer-events-none border border-slate-800/90 text-slate-200 text-[11px] leading-tight font-medium flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 transition-all whitespace-nowrap"
             >
               <Undo2 className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
-              <span className="truncate">{dict.undo}</span>
+              <span>{dict.undo}</span>
             </button>
 
             <button
@@ -1240,10 +1240,10 @@ export function OthelloWorkspace({
               onClick={handleRedo}
               title={`${dict.redo} (Ctrl+Y)`}
               data-testid="othello-redo-btn"
-              className="min-h-11 lg:min-h-9 px-1.5 rounded-lg bg-[#090d14]/90 hover:bg-slate-800/85 active:scale-[0.97] disabled:opacity-35 disabled:pointer-events-none border border-slate-800/90 text-slate-200 text-[11px] font-medium flex flex-col sm:flex-row items-center justify-center gap-1 transition-all whitespace-nowrap"
+              className="min-h-11 lg:min-h-9 px-1 rounded-lg bg-[#090d14]/90 hover:bg-slate-800/85 active:scale-[0.97] disabled:opacity-35 disabled:pointer-events-none border border-slate-800/90 text-slate-200 text-[11px] leading-tight font-medium flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 transition-all whitespace-nowrap"
             >
               <Redo2 className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
-              <span className="truncate">{dict.redo}</span>
+              <span>{dict.redo}</span>
             </button>
 
             <button
@@ -1251,10 +1251,10 @@ export function OthelloWorkspace({
               onClick={() => dispatch({ type: 'FLIP_BOARD' })}
               title={`${dict.flipBoard} (F)`}
               data-testid="othello-flip-btn"
-              className="min-h-11 lg:min-h-9 px-1.5 rounded-lg bg-[#090d14]/90 hover:bg-slate-800/85 active:scale-[0.97] border border-slate-800/90 text-slate-200 text-[11px] font-medium flex flex-col sm:flex-row items-center justify-center gap-1 transition-all whitespace-nowrap"
+              className="min-h-11 lg:min-h-9 px-1 rounded-lg bg-[#090d14]/90 hover:bg-slate-800/85 active:scale-[0.97] border border-slate-800/90 text-slate-200 text-[11px] leading-tight font-medium flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 transition-all whitespace-nowrap"
             >
               <ArrowUpDown className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
-              <span className="truncate">{dict.flipBoard}</span>
+              <span>{dict.flipBoard}</span>
             </button>
 
             <button
@@ -1262,7 +1262,7 @@ export function OthelloWorkspace({
               onClick={() => setShowCoords((v) => !v)}
               title={dict.coordsToggle}
               data-testid="othello-coords-btn"
-              className="min-h-11 lg:min-h-9 px-1.5 rounded-lg bg-[#090d14]/90 hover:bg-slate-800/85 active:scale-[0.97] border border-slate-800/90 text-slate-200 text-[11px] font-mono font-medium flex flex-col sm:flex-row items-center justify-center gap-1 transition-all whitespace-nowrap"
+              className="min-h-11 lg:min-h-9 px-1 rounded-lg bg-[#090d14]/90 hover:bg-slate-800/85 active:scale-[0.97] border border-slate-800/90 text-slate-200 text-[11px] leading-tight font-mono font-medium flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 transition-all whitespace-nowrap"
             >
               <Hash className="w-3.5 h-3.5 text-slate-400 shrink-0" strokeWidth={1.75} />
               <span>{showCoords ? 'A1' : dict.coordsOff}</span>
@@ -1273,10 +1273,10 @@ export function OthelloWorkspace({
               onClick={handleResetBoard}
               title={dict.resetBoard}
               data-testid="othello-reset-btn"
-              className="min-h-11 lg:min-h-9 px-1.5 rounded-lg bg-[#090d14]/90 hover:bg-slate-800/85 active:scale-[0.97] border border-slate-800/90 text-slate-200 text-[11px] font-medium flex flex-col sm:flex-row items-center justify-center gap-1 transition-all whitespace-nowrap"
+              className="min-h-11 lg:min-h-9 px-1 rounded-lg bg-[#090d14]/90 hover:bg-slate-800/85 active:scale-[0.97] border border-slate-800/90 text-slate-200 text-[11px] leading-tight font-medium flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 transition-all whitespace-nowrap"
             >
               <RotateCcw className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
-              <span className="truncate">{dict.resetBoard}</span>
+              <span>{dict.resetBoard}</span>
             </button>
 
             <button
@@ -1284,14 +1284,14 @@ export function OthelloWorkspace({
               onClick={() => handleToggleSetupMode()}
               title={dict.setupMode}
               data-testid="othello-setup-toggle"
-              className={`min-h-11 lg:min-h-9 px-1.5 rounded-lg border text-[11px] font-semibold flex flex-col sm:flex-row items-center justify-center gap-1 transition-all active:scale-[0.97] whitespace-nowrap ${
+              className={`min-h-11 lg:min-h-9 px-1 rounded-lg border text-[11px] leading-tight font-semibold flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 transition-all active:scale-[0.97] whitespace-nowrap ${
                 state.isSetupMode
                   ? 'bg-sky-500/20 border-sky-400 text-sky-200'
                   : 'bg-[#090d14]/90 hover:bg-slate-800/85 border-slate-800/90 text-slate-200'
               }`}
             >
               <Wrench className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
-              <span className="truncate">{dict.setupMode}</span>
+              <span>{dict.setupMode}</span>
             </button>
 
             <button
@@ -1299,14 +1299,14 @@ export function OthelloWorkspace({
               onClick={handleCopyShareLink}
               title={dict.copyShareLink}
               data-testid="othello-share-btn"
-              className="min-h-11 lg:min-h-9 px-1.5 rounded-lg bg-[#090d14]/90 hover:bg-slate-800/85 active:scale-[0.97] border border-slate-800/90 text-slate-200 text-[11px] font-medium flex flex-col sm:flex-row items-center justify-center gap-1 transition-all col-span-2 sm:col-span-1 whitespace-nowrap"
+              className="min-h-11 lg:min-h-9 px-1 rounded-lg bg-[#090d14]/90 hover:bg-slate-800/85 active:scale-[0.97] border border-slate-800/90 text-slate-200 text-[11px] leading-tight font-medium flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 transition-all col-span-2 sm:col-span-1 whitespace-nowrap"
             >
               {copiedLink ? (
                 <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" strokeWidth={1.85} />
               ) : (
                 <Share2 className="w-3.5 h-3.5 text-slate-400 shrink-0" strokeWidth={1.75} />
               )}
-              <span className="truncate">
+              <span>
                 {copiedLink ? dict.linkCopied : dict.copyShareLink}
               </span>
             </button>
