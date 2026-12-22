@@ -500,7 +500,7 @@ export function CheckersBoard({
       onPointerMove={handleBoardPointerMove}
       onPointerUp={finishSetupStroke}
       onPointerCancel={finishSetupStroke}
-      className="relative w-[min(calc(100vw-3.75rem),540px)] lg:w-[min(calc(100dvh-10.5rem),calc(56vw-4.5rem),620px)] aspect-square rounded-xl overflow-hidden shadow-2xl select-none shrink-0"
+      className="relative w-[min(calc(100vw-3.75rem),540px)] lg:w-[min(calc(100dvh-10.5rem),calc(56vw-4.5rem),620px)] aspect-square rounded-xl overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.6)] ring-1 ring-white/10 select-none shrink-0"
       style={{
         border: `4px solid ${theme.boardBorder}`,
       }}
@@ -601,7 +601,7 @@ export function CheckersBoard({
               {/* Subtle pulsing ring on mandatory capture pieces when Forced Capture is ON */}
               {isMandatoryOrigin && !isSelected && (
                 <div
-                  className="absolute inset-1 rounded-full ring-2 ring-amber-400/85 animate-pulse pointer-events-none z-10"
+                  className="absolute inset-1 rounded-full ring-2 ring-amber-300 shadow-[0_0_10px_rgba(251,191,36,0.55)] animate-pulse pointer-events-none z-10"
                   data-testid={`mandatory-capture-${sq}`}
                 />
               )}
@@ -610,7 +610,9 @@ export function CheckersBoard({
               {isOverlayCapture && (
                 <div
                   className={`absolute inset-1 rounded-full border-2 border-dashed animate-pulse pointer-events-none z-10 ${
-                    isCandidateOverlay ? 'border-amber-400' : 'border-rose-400'
+                    isCandidateOverlay
+                      ? 'border-amber-300 shadow-[0_0_8px_rgba(251,191,36,0.45)]'
+                      : 'border-rose-300 shadow-[0_0_8px_rgba(244,63,94,0.5)]'
                   }`}
                 />
               )}
@@ -647,7 +649,7 @@ export function CheckersBoard({
                   className="absolute inset-0 flex items-center justify-center pointer-events-none z-20"
                   data-testid={`legal-target-${sq}`}
                 >
-                  <div className="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-emerald-400/90 ring-4 ring-emerald-400/30 shadow-md" />
+                  <div className="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-emerald-300 ring-4 ring-slate-950/50 shadow-md" />
                 </div>
               )}
 
@@ -657,7 +659,7 @@ export function CheckersBoard({
                   className="absolute inset-0 flex items-center justify-center pointer-events-none z-20"
                   data-testid={`shortcut-target-${sq}`}
                 >
-                  <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-full border-2 border-emerald-300/85 bg-emerald-400/25 flex items-center justify-center">
+                  <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-full border-2 border-emerald-300 bg-slate-950/35 flex items-center justify-center shadow">
                     <div className="w-2 h-2 rounded-full bg-emerald-300" />
                   </div>
                 </div>
@@ -714,8 +716,8 @@ export function CheckersBoard({
                 points="0 0.3, 3.5 2, 0 3.7"
                 fill={
                   isCandidateOverlay
-                    ? 'rgba(251, 191, 36, 0.94)'
-                    : 'rgba(16, 185, 129, 0.94)'
+                    ? 'rgba(251, 191, 36, 0.98)'
+                    : 'rgba(52, 211, 153, 0.98)'
                 }
               />
             </marker>
@@ -729,7 +731,7 @@ export function CheckersBoard({
             >
               <polygon
                 points="0 0.3, 3.3 1.9, 0 3.5"
-                fill="rgba(56, 189, 248, 0.78)"
+                fill="rgba(56, 189, 248, 0.9)"
               />
             </marker>
           </defs>
@@ -751,18 +753,29 @@ export function CheckersBoard({
               const ey = y2 - (dy / len) * 20;
 
               return (
-                <line
-                  key={`reply-${fromSq}-${toSq}-${idx}`}
-                  x1={x1}
-                  y1={y1}
-                  x2={ex}
-                  y2={ey}
-                  stroke="rgba(56, 189, 248, 0.68)"
-                  strokeWidth="7.5"
-                  strokeDasharray="15 11"
-                  strokeLinecap="round"
-                  markerEnd="url(#arrow-expected-reply)"
-                />
+                <g key={`reply-${fromSq}-${toSq}-${idx}`}>
+                  <line
+                    x1={x1}
+                    y1={y1}
+                    x2={ex}
+                    y2={ey}
+                    stroke="rgba(9, 13, 20, 0.55)"
+                    strokeWidth="11"
+                    strokeDasharray="15 11"
+                    strokeLinecap="round"
+                  />
+                  <line
+                    x1={x1}
+                    y1={y1}
+                    x2={ex}
+                    y2={ey}
+                    stroke="rgba(56, 189, 248, 0.85)"
+                    strokeWidth="7.5"
+                    strokeDasharray="15 11"
+                    strokeLinecap="round"
+                    markerEnd="url(#arrow-expected-reply)"
+                  />
+                </g>
               );
             })}
 
@@ -785,7 +798,7 @@ export function CheckersBoard({
                   y1={y1}
                   x2={x2}
                   y2={y2}
-                  stroke="rgba(16, 185, 129, 0.72)"
+                  stroke="rgba(52, 211, 153, 0.82)"
                   strokeWidth="8"
                   strokeDasharray="10 8"
                   strokeLinecap="round"
@@ -817,8 +830,8 @@ export function CheckersBoard({
                     y1={y1}
                     x2={ex}
                     y2={ey}
-                    stroke="rgba(15, 23, 42, 0.55)"
-                    strokeWidth="15"
+                    stroke="rgba(9, 13, 20, 0.72)"
+                    strokeWidth="16"
                     strokeLinecap="round"
                   />
                   <line
@@ -828,8 +841,8 @@ export function CheckersBoard({
                     y2={ey}
                     stroke={
                       isCandidateOverlay
-                        ? 'rgba(251, 191, 36, 0.9)'
-                        : 'rgba(16, 185, 129, 0.92)'
+                        ? 'rgba(251, 191, 36, 0.95)'
+                        : 'rgba(52, 211, 153, 0.95)'
                     }
                     strokeWidth="11.5"
                     strokeLinecap="round"
@@ -838,10 +851,10 @@ export function CheckersBoard({
                   {safePrimaryOverlay.path.length > 2 && (
                     <g transform={`translate(${x2}, ${y2})`}>
                       <circle
-                        r="14.5"
+                        r="15"
                         fill={isCandidateOverlay ? '#d97706' : '#059669'}
-                        stroke="#0f172a"
-                        strokeWidth="2.5"
+                        stroke="#090d14"
+                        strokeWidth="2.8"
                       />
                       <text
                         textAnchor="middle"
@@ -849,7 +862,7 @@ export function CheckersBoard({
                         fill="#ffffff"
                         fontSize="14"
                         fontWeight="bold"
-                        fontFamily="monospace"
+                        fontFamily="var(--font-mono), monospace"
                       >
                         {idx + 1}
                       </text>

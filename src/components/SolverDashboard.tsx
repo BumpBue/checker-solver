@@ -746,13 +746,13 @@ export function SolverDashboard() {
   const activeEngineModeApi = useApiMode || workerFallbackActive;
 
   return (
-    <div className="min-h-dvh lg:h-dvh lg:max-h-dvh lg:overflow-hidden flex flex-col bg-slate-950 text-slate-100">
+    <div className="min-h-dvh lg:h-dvh lg:max-h-dvh lg:overflow-hidden flex flex-col studio-canvas text-slate-100">
       {/* Compact Top Bar */}
-      <header className="shrink-0 border-b border-slate-800/90 bg-slate-950/95 backdrop-blur-md z-30">
+      <header className="shrink-0 border-b border-slate-800/80 bg-[#0b1019]/90 backdrop-blur-md z-30">
         <div className="max-w-[1600px] mx-auto px-3 sm:px-5 py-2 lg:py-0 lg:h-14 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2">
           {/* App Brand & Title */}
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/35 shadow-inner flex items-center justify-center shrink-0">
               <svg viewBox="0 0 32 32" className="w-5 h-5" aria-hidden="true">
                 <rect x="4" y="4" width="10" height="10" rx="1.5" fill="#10b981" />
                 <rect x="18" y="4" width="10" height="10" rx="1.5" fill="#334155" />
@@ -761,7 +761,7 @@ export function SolverDashboard() {
               </svg>
             </div>
             <div className="min-w-0">
-              <h1 className="text-sm sm:text-base font-bold tracking-tight text-slate-100 truncate">
+              <h1 className="text-sm sm:text-[15px] font-bold tracking-tight text-slate-50 truncate leading-tight">
                 {dict.appTitle}
               </h1>
             </div>
@@ -777,7 +777,7 @@ export function SolverDashboard() {
                   onChange={(e) => handlePresetChange(e.target.value)}
                   aria-label={dict.rulesetAndRules}
                   data-testid="ruleset-select"
-                  className="min-h-11 lg:min-h-9 w-full sm:w-auto max-w-[230px] sm:max-w-[260px] pl-2.5 pr-7 py-1 rounded-lg bg-slate-900 border border-slate-800 hover:border-slate-700 text-xs font-semibold text-slate-100 focus:outline-none focus:ring-1 focus:ring-emerald-500 truncate"
+                  className="min-h-11 lg:min-h-9 w-full sm:w-auto max-w-[215px] sm:max-w-[240px] pl-2.5 pr-7 py-1 rounded-lg bg-slate-900/95 border border-slate-800 hover:border-slate-700 text-xs font-medium text-slate-100 focus:outline-none focus:ring-1 focus:ring-emerald-500 truncate transition-colors"
                 >
                   {state.rule.id === 'custom' && (
                     <option value="custom">
@@ -793,7 +793,7 @@ export function SolverDashboard() {
               </div>
 
               <span
-                className="px-2 py-1 rounded-md bg-slate-900 border border-slate-700/80 text-[11px] font-mono tabular-nums font-bold text-emerald-300 shrink-0"
+                className="px-2 py-1 rounded-md bg-slate-900/95 border border-slate-700/80 text-[11px] font-mono tabular-nums font-semibold text-emerald-300 shrink-0 whitespace-nowrap"
                 data-testid="board-size-badge"
               >
                 {state.rule.boardSize}x{state.rule.boardSize}
@@ -802,11 +802,11 @@ export function SolverDashboard() {
               <button
                 type="button"
                 onClick={() => setIsCustomRulesOpen(true)}
-                title={dict.customRules}
+                title={dict.customRulesTitle}
                 data-testid="custom-rules-trigger"
-                className="min-h-11 min-w-11 lg:min-h-9 lg:min-w-0 lg:px-2.5 rounded-lg bg-slate-900 border border-slate-800 hover:border-slate-700 text-xs font-medium text-slate-200 flex items-center justify-center gap-1.5 transition-colors shrink-0"
+                className="min-h-11 min-w-11 lg:min-h-9 lg:min-w-0 lg:px-2.5 rounded-lg bg-slate-900/95 border border-slate-800 hover:border-slate-700 hover:bg-slate-800/70 active:scale-[0.98] text-xs font-medium text-slate-200 flex items-center justify-center gap-1.5 transition-all shrink-0 whitespace-nowrap"
               >
-                <SlidersHorizontal className="w-3.5 h-3.5 text-emerald-400" strokeWidth={1.75} />
+                <SlidersHorizontal className="w-3.5 h-3.5 text-emerald-400 shrink-0" strokeWidth={1.75} />
                 <span className="hidden xl:inline">{dict.customRules}</span>
               </button>
             </div>
@@ -823,27 +823,27 @@ export function SolverDashboard() {
                   : dict.forcedCaptureDescOff
               }
               data-testid="forced-capture-switch"
-              className={`min-h-11 lg:min-h-9 px-3 rounded-full border flex items-center gap-2 text-xs font-semibold transition-colors shrink-0 ${
+              className={`min-h-11 lg:min-h-9 px-3 rounded-full border flex items-center gap-2 text-xs font-semibold transition-all active:scale-[0.98] shrink-0 whitespace-nowrap ${
                 state.rule.forcedCapture
-                  ? 'bg-amber-500/15 border-amber-500/50 text-amber-200 hover:bg-amber-500/25'
-                  : 'bg-emerald-500/15 border-emerald-500/50 text-emerald-200 hover:bg-emerald-500/25'
+                  ? 'bg-amber-500/15 border-amber-500/50 text-amber-200 hover:bg-amber-500/20'
+                  : 'bg-emerald-500/15 border-emerald-500/50 text-emerald-200 hover:bg-emerald-500/20'
               }`}
             >
               {state.rule.forcedCapture ? (
-                <ShieldAlert className="w-3.5 h-3.5 text-amber-400" strokeWidth={1.85} />
+                <ShieldAlert className="w-3.5 h-3.5 text-amber-400 shrink-0" strokeWidth={1.85} />
               ) : (
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" strokeWidth={1.85} />
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" strokeWidth={1.85} />
               )}
               <span>
                 {state.rule.forcedCapture ? dict.forcedShortOn : dict.forcedShortOff}
               </span>
               <span
-                className={`inline-flex h-4 w-7 items-center rounded-full p-0.5 transition-colors ${
+                className={`inline-flex h-4 w-7 items-center rounded-full p-0.5 transition-colors shrink-0 ${
                   state.rule.forcedCapture ? 'bg-amber-500' : 'bg-slate-700'
                 }`}
               >
                 <span
-                  className={`h-3 w-3 rounded-full bg-white transition-transform ${
+                  className={`h-3 w-3 rounded-full bg-white shadow-sm transition-transform ${
                     state.rule.forcedCapture ? 'translate-x-3' : 'translate-x-0'
                   }`}
                 />
@@ -852,37 +852,37 @@ export function SolverDashboard() {
 
             {/* My Side Switcher (Red / Black) */}
             <div
-              className="min-h-11 lg:min-h-9 flex items-center rounded-lg bg-slate-900 border border-slate-800 p-0.5 shrink-0"
+              className="min-h-11 lg:min-h-9 flex items-center rounded-lg bg-slate-900/95 border border-slate-800 p-0.5 shrink-0"
               role="group"
               aria-label={dict.mySideLabel}
             >
-              <span className="hidden sm:inline text-[11px] font-medium text-slate-400 px-2 select-none">
+              <span className="hidden sm:inline text-[11px] font-medium text-slate-400 px-2 select-none whitespace-nowrap">
                 {dict.mySideLabel}
               </span>
               <button
                 type="button"
                 onClick={() => handleMySideChange('red')}
                 data-testid="my-side-red"
-                className={`min-h-9 lg:min-h-7 px-2.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+                className={`min-h-9 lg:min-h-7 px-2.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap ${
                   state.mySide === 'red'
-                    ? 'bg-red-600/25 border border-red-500/60 text-red-200'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-red-600/25 border border-red-500/60 text-red-100 shadow-sm'
+                    : 'border border-transparent text-slate-400 hover:text-slate-200'
                 }`}
               >
-                <span className="w-2.5 h-2.5 rounded-full bg-red-500 ring-1 ring-red-300/60" />
+                <span className="w-2.5 h-2.5 rounded-full bg-red-500 ring-1 ring-red-300/60 shrink-0" />
                 <span>{dict.mySideRed}</span>
               </button>
               <button
                 type="button"
                 onClick={() => handleMySideChange('black')}
                 data-testid="my-side-black"
-                className={`min-h-9 lg:min-h-7 px-2.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+                className={`min-h-9 lg:min-h-7 px-2.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap ${
                   state.mySide === 'black'
-                    ? 'bg-slate-700/80 border border-slate-400/60 text-slate-100'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-slate-700/85 border border-slate-400/60 text-slate-50 shadow-sm'
+                    : 'border border-transparent text-slate-400 hover:text-slate-200'
                 }`}
               >
-                <span className="w-2.5 h-2.5 rounded-full bg-slate-900 ring-1 ring-slate-300/70" />
+                <span className="w-2.5 h-2.5 rounded-full bg-slate-950 ring-1 ring-slate-300/75 shrink-0" />
                 <span>{dict.mySideBlack}</span>
               </button>
             </div>
@@ -899,7 +899,8 @@ export function SolverDashboard() {
                 value={themeId}
                 onChange={(e) => setThemeId(e.target.value as BoardThemeId)}
                 aria-label={dict.themeLabel}
-                className="min-h-9 pl-7 pr-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 hover:border-slate-700 text-xs font-medium text-slate-200 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                data-testid="theme-select"
+                className="min-h-9 pl-7 pr-2.5 py-1 rounded-lg bg-slate-900/95 border border-slate-800 hover:border-slate-700 text-xs font-medium text-slate-200 focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-colors"
               >
                 {Object.values(BOARD_THEMES).map((t) => (
                   <option key={t.id} value={t.id}>
@@ -913,9 +914,9 @@ export function SolverDashboard() {
               type="button"
               onClick={() => setLocale((l) => (l === 'th' ? 'en' : 'th'))}
               data-testid="language-toggle"
-              className="min-h-11 min-w-11 lg:min-h-9 lg:min-w-0 px-2.5 rounded-lg bg-slate-900 border border-slate-800 hover:border-slate-700 text-xs font-bold text-slate-200 flex items-center justify-center gap-1.5 transition-colors"
+              className="min-h-11 min-w-11 lg:min-h-9 lg:min-w-0 px-2.5 rounded-lg bg-slate-900/95 border border-slate-800 hover:border-slate-700 hover:bg-slate-800/70 active:scale-[0.98] text-xs font-mono font-bold text-slate-100 flex items-center justify-center gap-1.5 transition-all whitespace-nowrap"
             >
-              <Globe className="w-3.5 h-3.5 text-emerald-400" strokeWidth={1.75} />
+              <Globe className="w-3.5 h-3.5 text-emerald-400 shrink-0" strokeWidth={1.75} />
               <span>{locale === 'th' ? 'TH' : 'EN'}</span>
             </button>
           </div>
@@ -1131,14 +1132,14 @@ export function SolverDashboard() {
           {/* CARD 1: Turn & Action Banner */}
           <div
             data-testid="turn-action-banner"
-            className={`shrink-0 rounded-xl border p-3.5 transition-colors ${
+            className={`shrink-0 rounded-xl border p-3.5 shadow-lg shadow-black/25 backdrop-blur-sm transition-colors ${
               state.isSetupMode
-                ? 'border-sky-500/45 bg-sky-950/25'
+                ? 'border-sky-500/45 bg-sky-950/30'
                 : legalMoves.length === 0
-                ? 'border-rose-500/45 bg-rose-950/25'
+                ? 'border-rose-500/45 bg-rose-950/30'
                 : isOpponentManualTurn
-                ? 'border-amber-500/45 bg-amber-500/10'
-                : 'border-emerald-500/50 bg-emerald-950/25'
+                ? 'border-amber-500/45 bg-amber-950/20'
+                : 'border-emerald-500/45 bg-emerald-950/25'
             }`}
           >
             {state.isSetupMode ? (
@@ -1255,18 +1256,18 @@ export function SolverDashboard() {
 
           {/* CARD 2: Engine Telemetry & PV Card */}
           <div
-            className="shrink-0 rounded-xl border border-slate-800 bg-slate-900/90 p-3.5 space-y-3"
+            className="shrink-0 rounded-xl border border-slate-800/90 bg-[#0f1623]/90 shadow-lg shadow-black/25 backdrop-blur-sm p-3.5 space-y-3"
             data-testid="telemetry-pv-card"
           >
             {/* Best Move Header + Engine Status Controls */}
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-[11px] font-semibold tracking-wide text-slate-400 whitespace-nowrap">
                     {dict.bestMove}
                   </span>
                   {expectedReplyMove && (
-                    <span className="text-[10px] font-mono text-sky-300/90 bg-sky-500/10 border border-sky-500/30 px-1.5 py-0.2 rounded">
+                    <span className="text-[11px] font-mono tabular-nums text-sky-300/95 bg-sky-500/10 border border-sky-500/30 px-1.5 py-0.5 rounded-md whitespace-nowrap">
                       {dict.expectedReply}:{' '}
                       {formatMoveNotation(expectedReplyMove, state.rule.boardSize)}
                     </span>
@@ -1275,7 +1276,7 @@ export function SolverDashboard() {
 
                 <div className="mt-0.5 flex items-center gap-2 flex-wrap">
                   <span
-                    className="text-lg sm:text-xl font-mono tabular-nums font-bold text-emerald-400"
+                    className="text-lg sm:text-xl font-mono tabular-nums font-bold tracking-tight text-emerald-400"
                     data-testid="best-move-readout"
                   >
                     {isOpponentManualTurn || state.isSetupMode
@@ -1294,14 +1295,14 @@ export function SolverDashboard() {
 
                   {effectiveSearchResult?.bestMove &&
                     effectiveSearchResult.bestMove.captures.length > 0 && (
-                      <span className="px-2 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/40 text-rose-300 text-[11px] font-mono tabular-nums font-semibold">
+                      <span className="px-2 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/40 text-rose-200 text-[11px] font-mono tabular-nums font-semibold whitespace-nowrap">
                         {dict.captureCount}{' '}
                         {effectiveSearchResult.bestMove.captures.length}
                       </span>
                     )}
 
                   {effectiveSearchResult?.bestMove?.promotes && (
-                    <span className="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/40 text-amber-300 text-[11px] font-semibold">
+                    <span className="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/40 text-amber-200 text-[11px] font-semibold whitespace-nowrap">
                       {dict.promotesBadge}
                     </span>
                   )}
@@ -1314,13 +1315,13 @@ export function SolverDashboard() {
                   type="button"
                   onClick={() => setAutoSolve((v) => !v)}
                   title={dict.autoSolve}
-                  className={`min-h-8 px-2 py-1 rounded-lg border text-[11px] font-semibold flex items-center gap-1 transition-colors ${
+                  className={`min-h-8 px-2 py-1 rounded-lg border text-[11px] font-semibold flex items-center gap-1 transition-all active:scale-[0.97] whitespace-nowrap ${
                     autoSolve
                       ? 'bg-emerald-500/15 border-emerald-500/45 text-emerald-300'
-                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
+                      : 'bg-slate-950/90 border-slate-800 text-slate-400 hover:text-slate-200'
                   }`}
                 >
-                  <Zap className="w-3 h-3" strokeWidth={1.85} />
+                  <Zap className="w-3 h-3 shrink-0" strokeWidth={1.85} />
                   <span className="hidden sm:inline">{dict.autoSolve}</span>
                 </button>
 
@@ -1334,16 +1335,16 @@ export function SolverDashboard() {
                       ? dict.apiMode
                       : dict.workerMode
                   }
-                  className={`min-h-8 px-2 py-1 rounded-lg border text-[11px] font-mono font-semibold flex items-center gap-1 transition-colors ${
+                  className={`min-h-8 px-2 py-1 rounded-lg border text-[11px] font-mono font-semibold flex items-center gap-1 transition-all active:scale-[0.97] whitespace-nowrap ${
                     activeEngineModeApi
                       ? 'bg-indigo-500/15 border-indigo-500/45 text-indigo-300'
-                      : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-700'
+                      : 'bg-slate-950/90 border-slate-800 text-slate-300 hover:border-slate-700'
                   }`}
                 >
                   {activeEngineModeApi ? (
-                    <Server className="w-3 h-3" strokeWidth={1.75} />
+                    <Server className="w-3 h-3 shrink-0" strokeWidth={1.75} />
                   ) : (
-                    <Cpu className="w-3 h-3" strokeWidth={1.75} />
+                    <Cpu className="w-3 h-3 shrink-0" strokeWidth={1.75} />
                   )}
                   <span>{activeEngineModeApi ? dict.apiMode : dict.workerMode}</span>
                 </button>
@@ -1352,8 +1353,8 @@ export function SolverDashboard() {
 
             {/* 4-Column Engine Telemetry Grid */}
             <div className="grid grid-cols-4 gap-1.5">
-              <div className="bg-slate-950/80 rounded-lg px-2.5 py-1.5 border border-slate-800/70">
-                <div className="text-[10px] text-slate-400 uppercase">{dict.eval}</div>
+              <div className="bg-[#090d14]/90 rounded-lg px-2.5 py-1.5 border border-slate-800/80">
+                <div className="text-[10px] font-medium text-slate-400 whitespace-nowrap">{dict.eval}</div>
                 <div
                   className="text-xs sm:text-sm font-mono tabular-nums font-bold text-slate-100 mt-0.5"
                   data-testid="telemetry-score"
@@ -1366,8 +1367,8 @@ export function SolverDashboard() {
                     : '--'}
                 </div>
               </div>
-              <div className="bg-slate-950/80 rounded-lg px-2.5 py-1.5 border border-slate-800/70">
-                <div className="text-[10px] text-slate-400 uppercase">{dict.depth}</div>
+              <div className="bg-[#090d14]/90 rounded-lg px-2.5 py-1.5 border border-slate-800/80">
+                <div className="text-[10px] font-medium text-slate-400 whitespace-nowrap">{dict.depth}</div>
                 <div
                   className="text-xs sm:text-sm font-mono tabular-nums font-bold text-slate-100 mt-0.5"
                   data-testid="telemetry-depth"
@@ -1375,8 +1376,8 @@ export function SolverDashboard() {
                   {effectiveSearchResult ? `d${effectiveSearchResult.depth}` : '--'}
                 </div>
               </div>
-              <div className="bg-slate-950/80 rounded-lg px-2.5 py-1.5 border border-slate-800/70">
-                <div className="text-[10px] text-slate-400 uppercase">{dict.speed}</div>
+              <div className="bg-[#090d14]/90 rounded-lg px-2.5 py-1.5 border border-slate-800/80">
+                <div className="text-[10px] font-medium text-slate-400 whitespace-nowrap">{dict.speed}</div>
                 <div
                   className="text-xs sm:text-sm font-mono tabular-nums font-bold text-slate-100 mt-0.5"
                   data-testid="telemetry-speed"
@@ -1386,8 +1387,8 @@ export function SolverDashboard() {
                     : '--'}
                 </div>
               </div>
-              <div className="bg-slate-950/80 rounded-lg px-2.5 py-1.5 border border-slate-800/70">
-                <div className="text-[10px] text-slate-400 uppercase">{dict.time}</div>
+              <div className="bg-[#090d14]/90 rounded-lg px-2.5 py-1.5 border border-slate-800/80">
+                <div className="text-[10px] font-medium text-slate-400 whitespace-nowrap">{dict.time}</div>
                 <div className="text-xs sm:text-sm font-mono tabular-nums font-bold text-slate-100 mt-0.5">
                   {effectiveSearchResult ? `${effectiveSearchResult.timeMs}ms` : '--'}
                 </div>
@@ -1401,11 +1402,11 @@ export function SolverDashboard() {
                 disabled={!canApplyBestMove}
                 onClick={handleApplyBestMove}
                 data-testid="apply-best-move-btn"
-                className="flex-1 min-h-11 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:pointer-events-none text-white text-xs sm:text-sm font-bold shadow-lg shadow-emerald-950/40 flex items-center justify-center gap-2 transition-colors"
+                className="flex-1 min-h-11 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.985] disabled:opacity-40 disabled:pointer-events-none text-white text-xs sm:text-sm font-bold shadow-lg shadow-emerald-950/45 flex items-center justify-center gap-2 transition-all whitespace-nowrap"
               >
-                <Play className="w-4 h-4 fill-current" strokeWidth={1.75} />
+                <Play className="w-4 h-4 fill-current shrink-0" strokeWidth={1.75} />
                 <span>{dict.applyBestMove}</span>
-                <kbd className="hidden xl:inline-block px-1.5 py-0.5 rounded bg-emerald-700/80 border border-emerald-400/40 text-[10px] font-mono">
+                <kbd className="hidden xl:inline-block px-1.5 py-0.5 rounded bg-emerald-700/85 border border-emerald-400/40 text-[10px] font-mono">
                   Space
                 </kbd>
               </button>
@@ -1414,9 +1415,9 @@ export function SolverDashboard() {
                 <button
                   type="button"
                   onClick={handleStopSearch}
-                  className="min-h-11 px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors shrink-0"
+                  className="min-h-11 px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 active:scale-[0.98] text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shrink-0 whitespace-nowrap"
                 >
-                  <Square className="w-3.5 h-3.5 fill-current" strokeWidth={1.75} />
+                  <Square className="w-3.5 h-3.5 fill-current shrink-0" strokeWidth={1.75} />
                   <span>{dict.stopSearch}</span>
                 </button>
               ) : (
@@ -1444,9 +1445,9 @@ export function SolverDashboard() {
                     }
                   }}
                   title={dict.calculateBestMove}
-                  className="min-h-11 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none border border-slate-700 text-slate-100 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors shrink-0"
+                  className="min-h-11 px-3.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700/90 active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none border border-slate-700/90 text-slate-100 text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shrink-0 whitespace-nowrap"
                 >
-                  <Cpu className="w-3.5 h-3.5 text-emerald-400" strokeWidth={1.75} />
+                  <Cpu className="w-3.5 h-3.5 text-emerald-400 shrink-0" strokeWidth={1.75} />
                   <span className="hidden sm:inline">{dict.calculateBestMove}</span>
                 </button>
               )}
@@ -1467,10 +1468,10 @@ export function SolverDashboard() {
                     key={p.id}
                     type="button"
                     onClick={() => setSearchPreset(p.id)}
-                    className={`min-h-8 py-1 px-1.5 rounded-lg text-[11px] font-semibold border transition-colors ${
+                    className={`min-h-8 py-1 px-1.5 rounded-lg text-[11px] font-semibold border transition-all whitespace-nowrap ${
                       searchPreset === p.id
-                        ? 'bg-emerald-600/20 border-emerald-500/60 text-emerald-300'
-                        : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
+                        ? 'bg-emerald-600/20 border-emerald-500/60 text-emerald-200'
+                        : 'bg-[#090d14]/85 border-slate-800/85 text-slate-400 hover:text-slate-200 hover:border-slate-700'
                     }`}
                   >
                     {p.label}
@@ -1497,9 +1498,9 @@ export function SolverDashboard() {
 
             {/* Interactive Principal Variation (PV) Line Strip */}
             {effectiveSearchResult && effectiveSearchResult.pv.length > 0 && (
-              <div className="space-y-1.5 pt-1 border-t border-slate-800/80">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              <div className="space-y-1.5 pt-1.5 border-t border-slate-800/80">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold text-slate-400 whitespace-nowrap">
                     {dict.pvLine}
                   </span>
                   {isPreviewingPv && (
@@ -1508,7 +1509,7 @@ export function SolverDashboard() {
                       onClick={() =>
                         dispatch({ type: 'SET_PV_PREVIEW', index: null })
                       }
-                      className="text-[11px] font-semibold text-amber-300 hover:text-amber-200"
+                      className="text-[11px] font-semibold text-amber-300 hover:text-amber-200 whitespace-nowrap"
                     >
                       {dict.exitPreview}
                     </button>
@@ -1531,12 +1532,12 @@ export function SolverDashboard() {
                             index: isSelectedPv ? null : idx,
                           })
                         }
-                        className={`min-h-8 px-2 py-1 rounded-md text-[11px] font-mono tabular-nums border shrink-0 transition-colors ${
+                        className={`min-h-8 px-2 py-1 rounded-md text-[11px] font-mono tabular-nums border shrink-0 whitespace-nowrap transition-all ${
                           isSelectedPv
-                            ? 'bg-amber-500/25 border-amber-400 text-amber-200 font-bold'
+                            ? 'bg-amber-500/25 border-amber-400 text-amber-100 font-bold'
                             : idx === 0
-                            ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-200 hover:border-emerald-400'
-                            : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-600'
+                            ? 'bg-emerald-500/12 border-emerald-500/45 text-emerald-200 hover:border-emerald-400'
+                            : 'bg-[#090d14]/85 border-slate-800 text-slate-300 hover:border-slate-600'
                         }`}
                       >
                         {idx + 1}. {formatMoveNotation(m, state.rule.boardSize)}
@@ -1562,7 +1563,7 @@ export function SolverDashboard() {
                       dispatch({ type: 'SET_CANDIDATE_PREVIEW', move: null })
                     }
                     onClick={() => handleExecuteMove(cand.move, false)}
-                    className="min-h-8 px-2.5 py-1 rounded-lg bg-slate-950/90 hover:bg-slate-800 border border-slate-800 hover:border-amber-500/40 text-[11px] font-mono tabular-nums text-slate-300 flex items-center gap-2 shrink-0 transition-colors disabled:opacity-40"
+                    className="min-h-8 px-2.5 py-1 rounded-lg bg-[#090d14]/90 hover:bg-slate-800/80 border border-slate-800 hover:border-amber-500/45 text-[11px] font-mono tabular-nums text-slate-300 flex items-center gap-2 shrink-0 whitespace-nowrap transition-all disabled:opacity-40"
                   >
                     <span className="text-slate-500 font-bold">#{idx + 2}</span>
                     <span className="font-semibold text-slate-200">
@@ -1579,7 +1580,7 @@ export function SolverDashboard() {
 
           {/* CARD 3: Board Controls & Scrollable Move History Card */}
           <div
-            className="flex-1 min-h-[210px] rounded-xl border border-slate-800 bg-slate-900/90 p-3.5 flex flex-col gap-3 overflow-hidden"
+            className="flex-1 min-h-[210px] rounded-xl border border-slate-800/90 bg-[#0f1623]/90 shadow-lg shadow-black/25 backdrop-blur-sm p-3.5 flex flex-col gap-3 overflow-hidden"
             data-testid="controls-history-card"
           >
             {/* Touch-Safe Board Controls Row */}
@@ -1590,9 +1591,9 @@ export function SolverDashboard() {
                 onClick={handleUndo}
                 title={`${dict.undo} (Ctrl+Z)`}
                 data-testid="undo-btn"
-                className="min-h-11 lg:min-h-9 px-2 rounded-lg bg-slate-950 hover:bg-slate-800 disabled:opacity-35 disabled:pointer-events-none border border-slate-800 text-slate-200 text-[11px] font-medium flex flex-col sm:flex-row items-center justify-center gap-1 transition-colors"
+                className="min-h-11 lg:min-h-9 px-1.5 rounded-lg bg-[#090d14]/90 hover:bg-slate-800/85 active:scale-[0.97] disabled:opacity-35 disabled:pointer-events-none border border-slate-800/90 text-slate-200 text-[11px] font-medium flex flex-col sm:flex-row items-center justify-center gap-1 transition-all whitespace-nowrap"
               >
-                <Undo2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+                <Undo2 className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
                 <span className="truncate">{dict.undo}</span>
               </button>
 
@@ -1602,9 +1603,9 @@ export function SolverDashboard() {
                 onClick={handleRedo}
                 title={`${dict.redo} (Ctrl+Y)`}
                 data-testid="redo-btn"
-                className="min-h-11 lg:min-h-9 px-2 rounded-lg bg-slate-950 hover:bg-slate-800 disabled:opacity-35 disabled:pointer-events-none border border-slate-800 text-slate-200 text-[11px] font-medium flex flex-col sm:flex-row items-center justify-center gap-1 transition-colors"
+                className="min-h-11 lg:min-h-9 px-1.5 rounded-lg bg-[#090d14]/90 hover:bg-slate-800/85 active:scale-[0.97] disabled:opacity-35 disabled:pointer-events-none border border-slate-800/90 text-slate-200 text-[11px] font-medium flex flex-col sm:flex-row items-center justify-center gap-1 transition-all whitespace-nowrap"
               >
-                <Redo2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+                <Redo2 className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
                 <span className="truncate">{dict.redo}</span>
               </button>
 
@@ -1613,9 +1614,9 @@ export function SolverDashboard() {
                 onClick={() => dispatch({ type: 'FLIP_BOARD' })}
                 title={`${dict.flipBoard} (F)`}
                 data-testid="flip-btn"
-                className="min-h-11 lg:min-h-9 px-2 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-200 text-[11px] font-medium flex flex-col sm:flex-row items-center justify-center gap-1 transition-colors"
+                className="min-h-11 lg:min-h-9 px-1.5 rounded-lg bg-[#090d14]/90 hover:bg-slate-800/85 active:scale-[0.97] border border-slate-800/90 text-slate-200 text-[11px] font-medium flex flex-col sm:flex-row items-center justify-center gap-1 transition-all whitespace-nowrap"
               >
-                <ArrowUpDown className="w-3.5 h-3.5" strokeWidth={1.75} />
+                <ArrowUpDown className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
                 <span className="truncate">{dict.flipBoard}</span>
               </button>
 
@@ -1624,9 +1625,9 @@ export function SolverDashboard() {
                 onClick={cycleCoordMode}
                 title={dict.coordsToggle}
                 data-testid="coords-btn"
-                className="min-h-11 lg:min-h-9 px-2 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-200 text-[11px] font-mono font-medium flex flex-col sm:flex-row items-center justify-center gap-1 transition-colors"
+                className="min-h-11 lg:min-h-9 px-1.5 rounded-lg bg-[#090d14]/90 hover:bg-slate-800/85 active:scale-[0.97] border border-slate-800/90 text-slate-200 text-[11px] font-mono font-medium flex flex-col sm:flex-row items-center justify-center gap-1 transition-all whitespace-nowrap"
               >
-                <Hash className="w-3.5 h-3.5 text-slate-400" strokeWidth={1.75} />
+                <Hash className="w-3.5 h-3.5 text-slate-400 shrink-0" strokeWidth={1.75} />
                 <span>{coordBadgeText}</span>
               </button>
 
@@ -1635,9 +1636,9 @@ export function SolverDashboard() {
                 onClick={handleResetBoard}
                 title={dict.resetBoard}
                 data-testid="reset-btn"
-                className="min-h-11 lg:min-h-9 px-2 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-200 text-[11px] font-medium flex flex-col sm:flex-row items-center justify-center gap-1 transition-colors"
+                className="min-h-11 lg:min-h-9 px-1.5 rounded-lg bg-[#090d14]/90 hover:bg-slate-800/85 active:scale-[0.97] border border-slate-800/90 text-slate-200 text-[11px] font-medium flex flex-col sm:flex-row items-center justify-center gap-1 transition-all whitespace-nowrap"
               >
-                <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} />
+                <RotateCcw className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
                 <span className="truncate">{dict.resetBoard}</span>
               </button>
 
@@ -1646,13 +1647,13 @@ export function SolverDashboard() {
                 onClick={() => handleToggleSetupMode()}
                 title={dict.setupMode}
                 data-testid="setup-mode-toggle"
-                className={`min-h-11 lg:min-h-9 px-2 rounded-lg border text-[11px] font-semibold flex flex-col sm:flex-row items-center justify-center gap-1 transition-colors ${
+                className={`min-h-11 lg:min-h-9 px-1.5 rounded-lg border text-[11px] font-semibold flex flex-col sm:flex-row items-center justify-center gap-1 transition-all active:scale-[0.97] whitespace-nowrap ${
                   state.isSetupMode
                     ? 'bg-sky-500/20 border-sky-400 text-sky-200'
-                    : 'bg-slate-950 hover:bg-slate-800 border-slate-800 text-slate-200'
+                    : 'bg-[#090d14]/90 hover:bg-slate-800/85 border-slate-800/90 text-slate-200'
                 }`}
               >
-                <Wrench className="w-3.5 h-3.5" strokeWidth={1.75} />
+                <Wrench className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
                 <span className="truncate">{dict.setupMode}</span>
               </button>
 
@@ -1660,12 +1661,12 @@ export function SolverDashboard() {
                 type="button"
                 onClick={handleCopyShareLink}
                 title={dict.copyShareLink}
-                className="min-h-11 lg:min-h-9 px-2 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-200 text-[11px] font-medium flex flex-col sm:flex-row items-center justify-center gap-1 transition-colors col-span-2 sm:col-span-1"
+                className="min-h-11 lg:min-h-9 px-1.5 rounded-lg bg-[#090d14]/90 hover:bg-slate-800/85 active:scale-[0.97] border border-slate-800/90 text-slate-200 text-[11px] font-medium flex flex-col sm:flex-row items-center justify-center gap-1 transition-all col-span-2 sm:col-span-1 whitespace-nowrap"
               >
                 {copiedLink ? (
-                  <Check className="w-3.5 h-3.5 text-emerald-400" strokeWidth={1.85} />
+                  <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" strokeWidth={1.85} />
                 ) : (
-                  <Share2 className="w-3.5 h-3.5 text-slate-400" strokeWidth={1.75} />
+                  <Share2 className="w-3.5 h-3.5 text-slate-400 shrink-0" strokeWidth={1.75} />
                 )}
                 <span className="truncate">
                   {copiedLink ? dict.linkCopied : dict.copyShareLink}
@@ -1676,10 +1677,10 @@ export function SolverDashboard() {
             {/* Scrollable Move History */}
             <div className="flex-1 min-h-0 flex flex-col border-t border-slate-800/80 pt-2.5">
               <div className="shrink-0 flex items-center justify-between mb-1.5">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                <span className="text-[11px] font-semibold text-slate-400">
                   {dict.moveHistory}
                 </span>
-                <span className="text-[10px] font-mono tabular-nums text-slate-500">
+                <span className="text-[11px] font-mono tabular-nums text-slate-500">
                   {Math.max(0, state.history.length - 1)}
                 </span>
               </div>
