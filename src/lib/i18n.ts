@@ -5,29 +5,42 @@ export interface Dictionary {
   appSubtitle: string;
   forcedCaptureOn: string;
   forcedCaptureOff: string;
+  forcedShortOn: string;
+  forcedShortOff: string;
   forcedCaptureDescOn: string;
   forcedCaptureDescOff: string;
+  mySideLabel: string;
+  mySideRed: string;
+  mySideBlack: string;
   calculateBestMove: string;
   stopSearch: string;
   calculating: string;
   bestMove: string;
+  expectedReply: string;
   noLegalMoves: string;
+  gameOverNoMovesDesc: string;
   captureCount: string;
+  promotesBadge: string;
   eval: string;
   depth: string;
   speed: string;
   time: string;
+  nodes: string;
   topCandidates: string;
   pvLine: string;
   pvPreviewBanner: string;
   exitPreview: string;
+  multiJumpBanner: string;
+  multiJumpOptionalStopHint: string;
+  finishJumpHere: string;
+  cancelChain: string;
   turnToMove: string;
   redTurn: string;
   blackTurn: string;
-  lockTurn: string;
-  unlockTurn: string;
   rulesetAndRules: string;
   customRules: string;
+  startingRowsLabel: string;
+  firstMoveLabel: string;
   searchControl: string;
   fast: string;
   deep: string;
@@ -36,7 +49,10 @@ export interface Dictionary {
   moveHistory: string;
   noMovesYet: string;
   startPosition: string;
-  boardEditor: string;
+  setupMode: string;
+  exitSetupMode: string;
+  setupModeBannerTitle: string;
+  setupModeBannerDesc: string;
   selectMoveTool: string;
   redMan: string;
   redKing: string;
@@ -48,28 +64,27 @@ export interface Dictionary {
   undo: string;
   redo: string;
   resetBoard: string;
+  resetToRuleDefault: string;
   clearBoard: string;
   flipBoard: string;
   copyShareLink: string;
   linkCopied: string;
   coordsToggle: string;
+  coordsAlgebraic: string;
+  coordsPdn: string;
+  coordsOff: string;
   themeLabel: string;
   workerMode: string;
   apiMode: string;
-  strategySideLabel: string;
-  playAsRed: string;
-  playAsRedDesc: string;
-  playAsBlack: string;
-  playAsBlackDesc: string;
-  analyzeBoth: string;
-  analyzeBothDesc: string;
-  calculatingForRed: string;
-  calculatingForBlack: string;
-  strategyReadyForRed: string;
-  strategyReadyForBlack: string;
+  apiFallbackNotice: string;
+  yourTurnThinkingTitle: string;
+  yourTurnReadyTitle: string;
+  yourTurnReadyDesc: string;
+  yourTurnIdleDesc: string;
   opponentTurnManualTitle: string;
   opponentTurnManualDesc: string;
   analyzeOpponentAnyway: string;
+  peekingOpponentTitle: string;
   winIn: string;
   lossIn: string;
   even: string;
@@ -78,6 +93,9 @@ export interface Dictionary {
   customRulesTitle: string;
   close: string;
   applyRules: string;
+  errorBoundaryTitle: string;
+  errorBoundaryDesc: string;
+  errorBoundaryReset: string;
   ruleFlags: {
     boardSize: string;
     orthogonal: string;
@@ -97,82 +115,100 @@ export interface Dictionary {
 export const DICTIONARIES: Record<Locale, Dictionary> = {
   th: {
     appTitle: 'Checkers Master Solver',
-    appSubtitle: 'เครื่องมือวิเคราะห์หมากฮอสและคำนวณตาเดินที่ดีที่สุด',
+    appSubtitle: 'สตูดิโอวิเคราะห์กลยุทธ์หมากฮอสและคำนวณตาเดินที่ดีที่สุด',
     forcedCaptureOn: 'บังคับกิน: เปิด',
-    forcedCaptureOff: 'บังคับกิน: ปิด (กินอิสระ)',
+    forcedCaptureOff: 'บังคับกิน: ปิด (อิสระ)',
+    forcedShortOn: 'บังคับกิน',
+    forcedShortOff: 'กินอิสระ',
     forcedCaptureDescOn: 'เมื่อมีจังหวะกิน ต้องเลือกเดินตากินเท่านั้น',
-    forcedCaptureDescOff: 'เลือกเดินปกติหรือหยุดระหว่างการกินหลายต่อได้ (คำนวณการป้องกันหมากแขวน)',
+    forcedCaptureDescOff: 'เลือกเดินปกติหรือหยุดระหว่างกินหลายต่อได้',
+    mySideLabel: 'ฝั่งของฉัน',
+    mySideRed: 'แดง',
+    mySideBlack: 'ดำ',
     calculateBestMove: 'คำนวณตาเดินที่ดีที่สุด',
-    stopSearch: 'หยุดการคำนวณ',
-    calculating: 'กำลังวิเคราะห์...',
-    bestMove: 'ตาเดินแนะนำ',
+    stopSearch: 'หยุดคำนวณ',
+    calculating: 'กำลังคิด...',
+    bestMove: 'ตาเดินที่ดีที่สุด',
+    expectedReply: 'คาดการณ์คู่แข่ง',
     noLegalMoves: 'ไม่มีตาเดินที่ถูกกติกา',
+    gameOverNoMovesDesc: 'ฝ่ายที่ต้องเดินไม่มีหมากหรือถูกปิดตาเดินทั้งหมด',
     captureCount: 'กิน',
-    eval: 'คะแนน',
+    promotesBadge: 'เข้าฮอส',
+    eval: 'ประเมิน',
     depth: 'ความลึก',
     speed: 'ความเร็ว',
     time: 'เวลา',
-    topCandidates: '3 อันดับตาเดินที่ดีที่สุด',
-    pvLine: 'แนวทางเดินต่อเนื่อง (PV)',
-    pvPreviewBanner: 'กำลังแสดงตัวอย่างกระดานในอนาคต',
-    exitPreview: 'กลับสู่กระดานจริง',
-    turnToMove: 'ฝ่ายที่ต้องเดิน',
-    redTurn: 'ฝ่ายแดงเดิน',
-    blackTurn: 'ฝ่ายดำเดิน',
-    lockTurn: 'ล็อกฝ่ายที่เดิน',
-    unlockTurn: 'สลับฝ่ายอัตโนมัติ',
-    rulesetAndRules: 'กติกาและการบังคับกิน',
-    customRules: 'ปรับแต่งกติกา',
-    searchControl: 'ระดับการคำนวณ',
-    fast: 'เร็ว (1.5วิ)',
-    deep: 'ลึก (3.5วิ)',
-    ultra: 'สูงสุด (8วิ)',
-    fixedDepth: 'กำหนดความลึก',
+    nodes: 'โหนด',
+    topCandidates: 'ตัวเลือกรองที่น่าสนใจ',
+    pvLine: 'แนวทางเดินต่อเนื่อง (PV Line)',
+    pvPreviewBanner: 'กำลังจำลองแนวทางเดิน — ป้องกันการขยับกระดานจริงชั่วคราว',
+    exitPreview: 'กลับสู่กระดานหลัก',
+    multiJumpBanner: 'กำลังกินหลายต่อ — เลือกช่องลงถัดไปให้ครบชุด',
+    multiJumpOptionalStopHint: 'กติกากินอิสระ: กินต่อหรือกดจบตานี้ได้ทันที',
+    finishJumpHere: 'หยุดกินที่ช่องนี้',
+    cancelChain: 'ยกเลิก',
+    turnToMove: 'ฝ่ายที่เดิน',
+    redTurn: 'ตาแดง',
+    blackTurn: 'ตาดำ',
+    rulesetAndRules: 'กติกาหมากฮอส',
+    customRules: 'ตั้งค่ากติกา',
+    startingRowsLabel: 'จำนวนแถวเริ่มต้นต่อฝั่ง',
+    firstMoveLabel: 'ฝ่ายเริ่มเดินก่อน',
+    searchControl: 'ความลึกการวิเคราะห์',
+    fast: 'เร็ว',
+    deep: 'มาตรฐาน',
+    ultra: 'ลึกพิเศษ',
+    fixedDepth: 'ล็อกความลึก',
     moveHistory: 'ประวัติตาเดิน',
-    noMovesYet: 'ยังไม่มีการเดินหมาก',
-    startPosition: 'ตำแหน่งเริ่มต้น',
-    boardEditor: 'โหมดจัดวางหมาก',
-    selectMoveTool: 'เลือก / เดินหมาก',
+    noMovesYet: 'ยังไม่มีประวัติตาเดิน',
+    startPosition: 'กระดานเริ่มต้น',
+    setupMode: 'จัดวางหมาก',
+    exitSetupMode: 'เสร็จสิ้นการจัดวาง',
+    setupModeBannerTitle: 'โหมดจัดวางกระดาน (Setup Mode)',
+    setupModeBannerDesc: 'คลิกหรือลากระบายเพื่อวาง/ลบหมาก และกำหนดฝ่ายที่จะเดินต่อไป',
+    selectMoveTool: 'โหมดเดินหมาก',
     redMan: 'เบี้ยแดง',
     redKing: 'ฮอสแดง',
     blackMan: 'เบี้ยดำ',
     blackKing: 'ฮอสดำ',
-    eraser: 'ลบหมาก',
-    autoSolve: 'คำนวณอัตโนมัติ (Live)',
+    eraser: 'ยางลบ',
+    autoSolve: 'วิเคราะห์อัตโนมัติ',
     applyBestMove: 'เดินตามตาแนะนำ',
     undo: 'ย้อนกลับ',
     redo: 'ทำซ้ำ',
-    resetBoard: 'ตั้งกระดานเริ่มต้น',
+    resetBoard: 'เริ่มใหม่',
+    resetToRuleDefault: 'รีเซ็ตตามกติกา',
     clearBoard: 'ล้างกระดาน',
-    flipBoard: 'กลับด้านกระดาน',
-    copyShareLink: 'คัดลอกลิงก์กระดาน',
-    linkCopied: 'คัดลอกลิงก์แล้ว',
-    coordsToggle: 'สลับพิกัด (A1 / PDN)',
+    flipBoard: 'กลับด้าน',
+    copyShareLink: 'แชร์ลิงก์',
+    linkCopied: 'คัดลอกแล้ว',
+    coordsToggle: 'พิกัดช่อง',
+    coordsAlgebraic: 'A1',
+    coordsPdn: 'PDN',
+    coordsOff: 'ปิด',
     themeLabel: 'ธีมกระดาน',
-    workerMode: 'ประมวลผลในเครื่อง (Worker)',
-    apiMode: 'ประมวลผลผ่านเซิร์ฟเวอร์ (API)',
-    strategySideLabel: 'เลือกฝั่งที่ต้องการให้ช่วยคิด',
-    playAsRed: 'เล่นฝั่งแดง',
-    playAsRedDesc: 'ช่วยคิดฝั่งแดง / ดำเดินเอง',
-    playAsBlack: 'เล่นฝั่งดำ',
-    playAsBlackDesc: 'ช่วยคิดฝั่งดำ / แดงเดินเอง',
-    analyzeBoth: 'วิเคราะห์ทั้ง 2 ฝั่ง',
-    analyzeBothDesc: 'วิเคราะห์อิสระทุกตา',
-    calculatingForRed: 'กำลังคำนวณกลยุทธ์ให้ฝั่งแดง...',
-    calculatingForBlack: 'กำลังคำนวณกลยุทธ์ให้ฝั่งดำ...',
-    strategyReadyForRed: 'กลยุทธ์แนะนำสำหรับฝั่งแดง',
-    strategyReadyForBlack: 'กลยุทธ์แนะนำสำหรับฝั่งดำ',
-    opponentTurnManualTitle: 'ตาฝั่งตรงข้าม (แมนนวล)',
-    opponentTurnManualDesc: 'ขยับหมากคู่แข่งบนกระดานตามจริง จากนั้นระบบจะคำนวณตาโต้กลับให้อัตโนมัติ',
-    analyzeOpponentAnyway: 'วิเคราะห์ตาคู่แข่งดูชั่วคราว',
+    workerMode: 'Worker',
+    apiMode: 'API',
+    apiFallbackNotice: 'สลับใช้ Server API อัตโนมัติ',
+    yourTurnThinkingTitle: 'ตาของคุณ — กำลังคำนวณตาที่ดีที่สุด...',
+    yourTurnReadyTitle: 'ตาของคุณ — พร้อมเดินตามตาแนะนำ',
+    yourTurnReadyDesc: 'กดปุ่ม "เดินตามตาแนะนำ" (หรือ Space) หรือขยับหมากบนกระดาน',
+    yourTurnIdleDesc: 'กดคำนวณตาเดินที่ดีที่สุดเพื่อดูแนวทางแนะนำ',
+    opponentTurnManualTitle: 'ตาคู่แข่ง — ขยับหมากคู่แข่งบนกระดานเพื่อคำนวณตาโต้กลับ',
+    opponentTurnManualDesc: 'คลิกหรือลากหมากคู่แข่งตามตาที่เดินจริง ระบบจะวิเคราะห์ตาโต้กลับให้ทันที',
+    analyzeOpponentAnyway: 'ดูแนวทางของคู่แข่งชั่วคราว',
+    peekingOpponentTitle: 'กำลังส่องตาที่ดีที่สุดของฝั่งคู่แข่ง',
     winIn: 'ชนะใน',
     lossIn: 'แพ้ใน',
     even: 'สูสี',
     redAdvantage: 'แดงได้เปรียบ',
     blackAdvantage: 'ดำได้เปรียบ',
-    customRulesTitle: 'ตั้งค่ากติกาแบบละเอียด',
+    customRulesTitle: 'ปรับแต่งกติกาแบบละเอียด',
     close: 'ปิด',
-    applyRules: 'นำไปใช้',
+    applyRules: 'บันทึกกติกา',
+    errorBoundaryTitle: 'เกิดข้อผิดพลาดในหน้าวิเคราะห์',
+    errorBoundaryDesc: 'ระบบตรวจพบข้อผิดพลาดที่ไม่คาดคิด คุณสามารถรีเซ็ตกระดานเพื่อใช้งานต่อได้ทันที',
+    errorBoundaryReset: 'รีเซ็ตและกลับสู่หน้าวิเคราะห์',
     ruleFlags: {
       boardSize: 'ขนาดกระดาน (8x8 / 10x10)',
       orthogonal: 'เดินแนวตั้ง-แนวนอน (ตุรกี)',
@@ -180,105 +216,123 @@ export const DICTIONARIES: Record<Locale, Dictionary> = {
       maxCapture: 'ต้องกินจำนวนมากที่สุด (Max Capture)',
       maxCaptureKingPriority: 'กินฮอสก่อนเมื่อจำนวนเท่ากัน (อิตาลี)',
       flyingKing: 'ฮอสเดิน/กินระยะไกลได้ (Flying King)',
-      kingMustLandDirectlyBehind: 'ฮอสต้องลงหลังตัวที่กินทันที (หมากฮอสไทย)',
+      kingMustLandDirectlyBehind: 'ฮอสต้องลงช่องถัดหลังตัวที่กินทันที (ไทย)',
       menCaptureBackward: 'เบี้ยธรรมดากินถอยหลังได้',
       menMoveSideways: 'เบี้ยธรรมดาเดิน/กินด้านข้างได้',
       menCanCaptureKings: 'เบี้ยธรรมดากินฮอสได้',
-      midJumpPromotion: 'เข้าฮอสกลางคันแล้วกินต่อเป็นฮอสทันที (รัสเซีย)',
-      removeCapturedDuringJump: 'นำหมากที่ถูกกินออกทันทีระหว่างกินหลายต่อ',
+      midJumpPromotion: 'เข้าฮอสกลางทางแล้วกินต่อเป็นฮอสทันที (รัสเซีย)',
+      removeCapturedDuringJump: 'หยิบหมากที่ถูกกินออกทันทีระหว่างกินหลายต่อ',
     },
   },
   en: {
     appTitle: 'Checkers Master Solver',
-    appSubtitle: 'High-Precision Best Move Calculator & Tactical Analyzer',
+    appSubtitle: 'Tactical Draughts Analysis Studio & Best Move Engine',
     forcedCaptureOn: 'Forced Capture: ON',
-    forcedCaptureOff: 'Forced Capture: OFF (Free)',
-    forcedCaptureDescOn: 'Mandatory capture rule is active when any jump exists.',
-    forcedCaptureDescOff: 'Optional captures enabled. Evaluates hanging pieces and formation cohesion.',
+    forcedCaptureOff: 'Forced Capture: OFF',
+    forcedShortOn: 'Forced ON',
+    forcedShortOff: 'Forced OFF',
+    forcedCaptureDescOn: 'Mandatory capture is enforced whenever any legal jump exists.',
+    forcedCaptureDescOff: 'Captures are optional; partial jump stops and formation defense active.',
+    mySideLabel: 'My Side',
+    mySideRed: 'Red',
+    mySideBlack: 'Black',
     calculateBestMove: 'Calculate Best Move',
-    stopSearch: 'Stop Calculation',
-    calculating: 'Analyzing...',
+    stopSearch: 'Stop',
+    calculating: 'Thinking...',
     bestMove: 'Best Move',
-    noLegalMoves: 'No legal moves available',
-    captureCount: 'Captures',
-    eval: 'Eval',
+    expectedReply: 'Expected Reply',
+    noLegalMoves: 'No legal moves',
+    gameOverNoMovesDesc: 'The active side has no remaining pieces or all moves are blocked.',
+    captureCount: 'Capture',
+    promotesBadge: 'King',
+    eval: 'Score',
     depth: 'Depth',
     speed: 'Speed',
     time: 'Time',
-    topCandidates: 'Top 3 Candidate Moves',
-    pvLine: 'Principal Variation (PV)',
-    pvPreviewBanner: 'Previewing future PV position',
+    nodes: 'Nodes',
+    topCandidates: 'Alternative Candidates',
+    pvLine: 'Principal Variation (PV Line)',
+    pvPreviewBanner: 'Previewing Line — Return to Live Board to make moves',
     exitPreview: 'Return to Live Board',
+    multiJumpBanner: 'Multi-Jump Chain — Select the next landing square',
+    multiJumpOptionalStopHint: 'Free capture active: continue jumping or finish move here.',
+    finishJumpHere: 'Finish Move Here',
+    cancelChain: 'Cancel',
     turnToMove: 'Side to Move',
-    redTurn: "Red's Turn",
-    blackTurn: "Black's Turn",
-    lockTurn: 'Turn Locked',
-    unlockTurn: 'Auto-Switch Turn',
-    rulesetAndRules: 'Ruleset & Capture Policy',
+    redTurn: 'Red to Move',
+    blackTurn: 'Black to Move',
+    rulesetAndRules: 'Ruleset',
     customRules: 'Custom Rules',
-    searchControl: 'Search Depth / Time',
-    fast: 'Fast (1.5s)',
-    deep: 'Deep (3.5s)',
-    ultra: 'Ultra (8s)',
-    fixedDepth: 'Fixed Depth',
+    startingRowsLabel: 'Starting Rows per Side',
+    firstMoveLabel: 'First Side to Move',
+    searchControl: 'Engine Depth / Time',
+    fast: 'Fast',
+    deep: 'Standard',
+    ultra: 'Ultra',
+    fixedDepth: 'Fixed',
     moveHistory: 'Move History',
-    noMovesYet: 'No moves played yet',
-    startPosition: 'Initial Setup',
-    boardEditor: 'Board Editor',
-    selectMoveTool: 'Select / Move',
+    noMovesYet: 'No moves recorded yet',
+    startPosition: 'Initial Position',
+    setupMode: 'Setup Mode',
+    exitSetupMode: 'Done Setup',
+    setupModeBannerTitle: 'Board Setup Mode',
+    setupModeBannerDesc: 'Click or drag-paint squares to place pieces and choose side to move.',
+    selectMoveTool: 'Play / Analyze',
     redMan: 'Red Man',
     redKing: 'Red King',
     blackMan: 'Black Man',
     blackKing: 'Black King',
     eraser: 'Eraser',
-    autoSolve: 'Live Auto-Solve',
+    autoSolve: 'Auto-Solve',
     applyBestMove: 'Apply Best Move',
     undo: 'Undo',
     redo: 'Redo',
-    resetBoard: 'Reset Board',
+    resetBoard: 'Reset',
+    resetToRuleDefault: 'Reset Default',
     clearBoard: 'Clear Board',
-    flipBoard: 'Flip Board',
-    copyShareLink: 'Copy Shareable Link',
+    flipBoard: 'Flip',
+    copyShareLink: 'Share',
     linkCopied: 'Copied',
-    coordsToggle: 'Toggle Coords (A1 / PDN)',
+    coordsToggle: 'Coords',
+    coordsAlgebraic: 'A1',
+    coordsPdn: 'PDN',
+    coordsOff: 'Off',
     themeLabel: 'Board Theme',
-    workerMode: 'Client Worker',
-    apiMode: 'Server API',
-    strategySideLabel: 'Strategy Side & Workflow',
-    playAsRed: 'Play as Red',
-    playAsRedDesc: 'My Side: Red / Black Manual',
-    playAsBlack: 'Play as Black',
-    playAsBlackDesc: 'My Side: Black / Red Manual',
-    analyzeBoth: 'Analyze Both',
-    analyzeBothDesc: 'Free Analysis',
-    calculatingForRed: 'Calculating winning strategy for Red...',
-    calculatingForBlack: 'Calculating winning strategy for Black...',
-    strategyReadyForRed: 'Winning strategy for Red',
-    strategyReadyForBlack: 'Winning strategy for Black',
-    opponentTurnManualTitle: "Opponent's Turn (Manual)",
-    opponentTurnManualDesc: "Drag or click to enter the opponent's move on the board",
-    analyzeOpponentAnyway: 'Analyze Opponent Anyway',
-    winIn: 'WIN in',
-    lossIn: 'LOSS in',
+    workerMode: 'Worker',
+    apiMode: 'API',
+    apiFallbackNotice: 'Using Server API fallback',
+    yourTurnThinkingTitle: 'Your Turn — Calculating Best Move...',
+    yourTurnReadyTitle: 'Your Turn — Best Move Ready',
+    yourTurnReadyDesc: 'Click "Apply Best Move" (or press Space) or play directly on the board.',
+    yourTurnIdleDesc: 'Run analysis to compute the strongest tactical continuation.',
+    opponentTurnManualTitle: "Opponent's Turn — Move opponent piece on board to trigger counter",
+    opponentTurnManualDesc: "Enter the opponent's move via click or drag-and-drop; the solver will respond automatically.",
+    analyzeOpponentAnyway: 'Peek Opponent Best Move',
+    peekingOpponentTitle: "Inspecting Opponent's Best Reply",
+    winIn: 'Win in',
+    lossIn: 'Loss in',
     even: 'Equal',
     redAdvantage: 'Red Advantage',
     blackAdvantage: 'Black Advantage',
-    customRulesTitle: 'Custom Rule Configuration',
+    customRulesTitle: 'Custom Rules Configuration',
     close: 'Close',
-    applyRules: 'Apply',
+    applyRules: 'Apply Rules',
+    errorBoundaryTitle: 'Workspace Runtime Error',
+    errorBoundaryDesc: 'An unexpected rendering issue occurred. Reset the solver workspace to continue.',
+    errorBoundaryReset: 'Reset Solver Workspace',
     ruleFlags: {
       boardSize: 'Board Size (8x8 / 10x10)',
       orthogonal: 'Orthogonal Movement (Turkish)',
       forcedCapture: 'Forced Capture',
-      maxCapture: 'Maximum Capture Required',
-      maxCaptureKingPriority: 'King Capture Tie-Breaker (Italian)',
+      maxCapture: 'Maximum Capture Quantity Required',
+      maxCaptureKingPriority: 'King Capture Priority Tie-Breaker (Italian)',
       flyingKing: 'Flying King (Long-Range)',
-      kingMustLandDirectlyBehind: 'King Must Land Directly Behind Victim (Thai)',
+      kingMustLandDirectlyBehind: 'King Lands Directly Behind Captured Piece (Thai)',
       menCaptureBackward: 'Men Capture Backward',
       menMoveSideways: 'Men Move & Capture Sideways',
       menCanCaptureKings: 'Men Can Capture Kings',
-      midJumpPromotion: 'Mid-Jump Promotion (Russian)',
-      removeCapturedDuringJump: 'Remove Captured Pieces Immediately',
+      midJumpPromotion: 'Mid-Jump Promotion & Continuation (Russian)',
+      removeCapturedDuringJump: 'Remove Captured Pieces Immediately Mid-Jump',
     },
   },
 };

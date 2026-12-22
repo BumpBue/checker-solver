@@ -21,15 +21,18 @@ export interface UndoInfo {
 export function createInitialBoard(rule: RuleConfig): Int8Array {
   const size = rule.boardSize;
   const board = new Int8Array(size * size);
+  const maxValidRows = Math.max(1, Math.floor((size - 2) / 2));
+  const rows = Math.min(rule.startingRows, maxValidRows);
 
   if (rule.orthogonal) {
-    // Turkish Dama: rows 1..2 for Black, rows (size-3)..(size-2) for Red, all columns playable
-    for (let r = 1; r <= rule.startingRows; r++) {
+    // Turkish Dama: rows 1..rows for Black, rows (size-1-rows)..(size-2) for Red, all columns playable
+    const orthoRows = Math.min(rows, Math.max(1, Math.floor((size - 2) / 2) - (size === 8 ? 1 : 0)));
+    for (let r = 1; r <= orthoRows; r++) {
       for (let c = 0; c < size; c++) {
         board[r * size + c] = BLACK_MAN;
       }
     }
-    for (let r = size - 1 - rule.startingRows; r <= size - 2; r++) {
+    for (let r = size - 1 - orthoRows; r <= size - 2; r++) {
       for (let c = 0; c < size; c++) {
         board[r * size + c] = RED_MAN;
       }
@@ -38,14 +41,14 @@ export function createInitialBoard(rule: RuleConfig): Int8Array {
   }
 
   // Diagonal variants: playable squares have (r + c) % 2 === 1
-  for (let r = 0; r < rule.startingRows; r++) {
+  for (let r = 0; r < rows; r++) {
     for (let c = 0; c < size; c++) {
       if ((r + c) % 2 === 1) {
         board[r * size + c] = BLACK_MAN;
       }
     }
   }
-  for (let r = size - rule.startingRows; r < size; r++) {
+  for (let r = size - rows; r < size; r++) {
     for (let c = 0; c < size; c++) {
       if ((r + c) % 2 === 1) {
         board[r * size + c] = RED_MAN;
@@ -333,6 +336,11 @@ export function generateCaptureMoves(
             captures.push(vIdx);
             path.push(lIdx);
 
+            const savedVictim = victim;
+            if (rule.removeCapturedDuringJump) {
+              board[vIdx] = EMPTY;
+            }
+
             const deeper = dfs(
               lr,
               lc,
@@ -359,6 +367,9 @@ export function generateCaptureMoves(
               });
             }
 
+            if (rule.removeCapturedDuringJump) {
+              board[vIdx] = savedVictim;
+            }
             path.pop();
             captures.pop();
             capturedSet.delete(vIdx);
@@ -422,6 +433,9 @@ export function generateCaptureMoves(
                 }
 
                 // If flying king can land anywhere behind victim, check which landings allow continuation
+                let anyLandingContinues = false;
+                const stoppingLandings: number[] = [];
+
                 for (let li = 0; li < landings.length; li++) {
                   const lIdx = landings[li];
                   const landR = Math.floor(lIdx / size);
@@ -439,7 +453,11 @@ export function generateCaptureMoves(
                     nextFirstKingCapIdx
                   );
 
-                  if (!deeper || !rule.forcedCapture) {
+                  if (deeper) {
+                    anyLandingContinues = true;
+                  }
+
+                  if (!rule.forcedCapture) {
                     rawCaptures.push({
                       move: {
                         from: sq,
@@ -452,9 +470,29 @@ export function generateCaptureMoves(
                       firstKingCapIdx: nextFirstKingCapIdx,
                       starterIsKing,
                     });
+                  } else if (!deeper) {
+                    stoppingLandings.push(lIdx);
                   }
 
                   path.pop();
+                }
+
+                if (rule.forcedCapture && !anyLandingContinues) {
+                  for (let li = 0; li < stoppingLandings.length; li++) {
+                    const lIdx = stoppingLandings[li];
+                    rawCaptures.push({
+                      move: {
+                        from: sq,
+                        to: lIdx,
+                        path: [...path, lIdx],
+                        captures: captures.slice(),
+                        promotes: hasPromoted,
+                      },
+                      kingCaptures: nextKingCapCount,
+                      firstKingCapIdx: nextFirstKingCapIdx,
+                      starterIsKing,
+                    });
+                  }
                 }
 
                 if (rule.removeCapturedDuringJump) {

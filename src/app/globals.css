@@ -5,6 +5,26 @@
   --font-mono: var(--font-geist-mono);
 }
 
+@keyframes piece-glide {
+  from {
+    transform: translate(var(--glide-x, 0%), var(--glide-y, 0%));
+  }
+  to {
+    transform: translate(0%, 0%);
+  }
+}
+
+.piece-glide-anim {
+  animation: piece-glide 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .piece-glide-anim {
+    animation: none !important;
+  }
+}
+
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;

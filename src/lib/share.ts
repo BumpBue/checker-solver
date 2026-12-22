@@ -60,6 +60,11 @@ export function deserializeStateFromSearchParams(
     if (!bStr || !rId) return null;
 
     const baseRule = { ...getRulePreset(rId) };
+    if (rId === 'custom') {
+      baseRule.id = 'custom';
+      baseRule.name = 'Custom Rules';
+      baseRule.nameTh = 'กติกากำหนดเอง';
+    }
     const flagsStr = params.get('flags');
     if (flagsStr) {
       const f = flagsStr.split(',').map(Number);
