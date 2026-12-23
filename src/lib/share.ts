@@ -1,4 +1,8 @@
-import { getRulePreset } from '@/engine/rules';
+import {
+  canKingFlyChainCapture,
+  canKingFlyFirstCapture,
+  getRulePreset,
+} from '@/engine/rules';
 import { Color, RuleConfig } from '@/engine/types';
 import {
   bitboardToInt8Array,
@@ -56,6 +60,8 @@ export function serializeStateToQuery(
       rule.menCanCaptureKings ? 1 : 0,
       rule.midJumpPromotion ? 1 : 0,
       rule.removeCapturedDuringJump ? 1 : 0,
+      canKingFlyFirstCapture(rule) ? 1 : 0,
+      canKingFlyChainCapture(rule) ? 1 : 0,
     ].join(',')
   );
   return params.toString();
@@ -93,6 +99,10 @@ export function deserializeStateFromSearchParams(
         baseRule.menCanCaptureKings = f[9] === 1;
         baseRule.midJumpPromotion = f[10] === 1;
         baseRule.removeCapturedDuringJump = f[11] === 1;
+        if (f.length >= 14) {
+          baseRule.kingFlyingFirstCapture = f[12] === 1;
+          baseRule.kingFlyingChainCapture = f[13] === 1;
+        }
       }
     }
 

@@ -4,7 +4,11 @@ import {
   createInitialBoard,
   formatMoveNotation,
 } from '@/engine/board';
-import { getRulePreset } from '@/engine/rules';
+import {
+  canKingFlyChainCapture,
+  canKingFlyFirstCapture,
+  getRulePreset,
+} from '@/engine/rules';
 import {
   Color,
   Move,
@@ -161,6 +165,8 @@ export function sanitizeRuleConfig(rule: RuleConfig): RuleConfig {
     ...rule,
     boardSize: size,
     startingRows,
+    kingFlyingFirstCapture: canKingFlyFirstCapture(rule),
+    kingFlyingChainCapture: canKingFlyChainCapture(rule),
   };
 }
 

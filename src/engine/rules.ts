@@ -12,6 +12,8 @@ export const RULE_PRESETS: RuleConfig[] = [
     maxCapture: false,
     maxCaptureKingPriority: false,
     flyingKing: true,
+    kingFlyingFirstCapture: true,
+    kingFlyingChainCapture: false,
     kingMustLandDirectlyBehind: true,
     menCaptureBackward: false,
     menMoveSideways: false,
@@ -31,6 +33,8 @@ export const RULE_PRESETS: RuleConfig[] = [
     maxCapture: false,
     maxCaptureKingPriority: false,
     flyingKing: true,
+    kingFlyingFirstCapture: true,
+    kingFlyingChainCapture: false,
     kingMustLandDirectlyBehind: true,
     menCaptureBackward: false,
     menMoveSideways: false,
@@ -50,6 +54,8 @@ export const RULE_PRESETS: RuleConfig[] = [
     maxCapture: false,
     maxCaptureKingPriority: false,
     flyingKing: false,
+    kingFlyingFirstCapture: false,
+    kingFlyingChainCapture: false,
     kingMustLandDirectlyBehind: false,
     menCaptureBackward: false,
     menMoveSideways: false,
@@ -69,6 +75,8 @@ export const RULE_PRESETS: RuleConfig[] = [
     maxCapture: true,
     maxCaptureKingPriority: false,
     flyingKing: true,
+    kingFlyingFirstCapture: true,
+    kingFlyingChainCapture: true,
     kingMustLandDirectlyBehind: false,
     menCaptureBackward: true,
     menMoveSideways: false,
@@ -88,6 +96,8 @@ export const RULE_PRESETS: RuleConfig[] = [
     maxCapture: false,
     maxCaptureKingPriority: false,
     flyingKing: true,
+    kingFlyingFirstCapture: true,
+    kingFlyingChainCapture: true,
     kingMustLandDirectlyBehind: false,
     menCaptureBackward: true,
     menMoveSideways: false,
@@ -107,6 +117,8 @@ export const RULE_PRESETS: RuleConfig[] = [
     maxCapture: true,
     maxCaptureKingPriority: true,
     flyingKing: false,
+    kingFlyingFirstCapture: false,
+    kingFlyingChainCapture: false,
     kingMustLandDirectlyBehind: false,
     menCaptureBackward: false,
     menMoveSideways: false,
@@ -126,6 +138,8 @@ export const RULE_PRESETS: RuleConfig[] = [
     maxCapture: true,
     maxCaptureKingPriority: false,
     flyingKing: true,
+    kingFlyingFirstCapture: true,
+    kingFlyingChainCapture: true,
     kingMustLandDirectlyBehind: false,
     menCaptureBackward: true,
     menMoveSideways: false,
@@ -145,6 +159,8 @@ export const RULE_PRESETS: RuleConfig[] = [
     maxCapture: true,
     maxCaptureKingPriority: false,
     flyingKing: true,
+    kingFlyingFirstCapture: true,
+    kingFlyingChainCapture: true,
     kingMustLandDirectlyBehind: false,
     menCaptureBackward: false,
     menMoveSideways: true,
@@ -154,6 +170,19 @@ export const RULE_PRESETS: RuleConfig[] = [
     firstMoveColor: 'red',
   },
 ];
+
+export function canKingFlyFirstCapture(rule: RuleConfig): boolean {
+  if (!rule.flyingKing) return false;
+  return rule.kingFlyingFirstCapture ?? true;
+}
+
+export function canKingFlyChainCapture(rule: RuleConfig): boolean {
+  if (!rule.flyingKing) return false;
+  if (rule.kingFlyingChainCapture !== undefined) {
+    return rule.kingFlyingChainCapture;
+  }
+  return rule.id !== 'thai' && rule.id !== 'thai_free';
+}
 
 export function getRulePreset(id: string): RuleConfig {
   return RULE_PRESETS.find((r) => r.id === id) ?? RULE_PRESETS[0];
@@ -171,6 +200,8 @@ export function ruleConfigHash(rule: RuleConfig): number {
   mix(rule.maxCapture ? 1 : 0);
   mix(rule.maxCaptureKingPriority ? 1 : 0);
   mix(rule.flyingKing ? 1 : 0);
+  mix(canKingFlyFirstCapture(rule) ? 1 : 0);
+  mix(canKingFlyChainCapture(rule) ? 1 : 0);
   mix(rule.kingMustLandDirectlyBehind ? 1 : 0);
   mix(rule.menCaptureBackward ? 1 : 0);
   mix(rule.menMoveSideways ? 1 : 0);

@@ -29,6 +29,18 @@ function isValidRuleConfig(rc: unknown): rc is RuleConfig {
   if (typeof r.forcedCapture !== 'boolean') return false;
   if (typeof r.maxCapture !== 'boolean') return false;
   if (typeof r.flyingKing !== 'boolean') return false;
+  if (
+    r.kingFlyingFirstCapture !== undefined &&
+    typeof r.kingFlyingFirstCapture !== 'boolean'
+  ) {
+    return false;
+  }
+  if (
+    r.kingFlyingChainCapture !== undefined &&
+    typeof r.kingFlyingChainCapture !== 'boolean'
+  ) {
+    return false;
+  }
   if (typeof r.kingMustLandDirectlyBehind !== 'boolean') return false;
   if (typeof r.menCaptureBackward !== 'boolean') return false;
   if (typeof r.menCanCaptureKings !== 'boolean') return false;

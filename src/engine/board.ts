@@ -1,3 +1,4 @@
+import { canKingFlyChainCapture, canKingFlyFirstCapture } from './rules';
 import {
   BLACK_MAN,
   Color,
@@ -376,10 +377,15 @@ export function generateCaptureMoves(
           }
         }
       } else {
-        // Flying king capture
+        // Flying king capture (respects separate Jump #1 vs Jump #2+ flying-approach flags)
+        const isChainStep = captures.length > 0;
+        const canFlyBeforeVictim = isChainStep
+          ? canKingFlyChainCapture(rule)
+          : canKingFlyFirstCapture(rule);
+
         for (let d = 0; d < allDirs.length; d++) {
           const [dr, dc] = allDirs[d];
-          if (rule.orthogonal && prevDr === -dr && prevDc === -dc) continue;
+          if (isChainStep && prevDr === -dr && prevDc === -dc) continue;
 
           let vr = r + dr;
           let vc = c + dc;
@@ -387,6 +393,7 @@ export function generateCaptureMoves(
             const vIdx = vr * size + vc;
             const cell = board[vIdx];
             if (cell === EMPTY) {
+              if (!canFlyBeforeVictim) break;
               vr += dr;
               vc += dc;
               continue;

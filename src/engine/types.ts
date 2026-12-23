@@ -12,6 +12,8 @@ export interface RuleConfig {
   maxCapture: boolean;
   maxCaptureKingPriority?: boolean;
   flyingKing: boolean;
+  kingFlyingFirstCapture?: boolean;
+  kingFlyingChainCapture?: boolean;
   kingMustLandDirectlyBehind: boolean;
   menCaptureBackward: boolean;
   menMoveSideways?: boolean;

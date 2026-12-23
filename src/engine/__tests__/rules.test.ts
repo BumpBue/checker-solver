@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  deserializeStateFromSearchParams,
+  serializeStateToQuery,
+} from '@/lib/share';
+import {
   createInitialBoard,
   generateCaptureMoves,
   generateLegalMoves,
+  generateQuietMoves,
 } from '../board';
 import { getRulePreset } from '../rules';
 import { BLACK_KING, BLACK_MAN, RED_KING, RED_MAN } from '../types';
@@ -54,19 +59,19 @@ describe('Modular Rule Engine', () => {
     expect(moves[0].captures).toEqual([sq(4, 3)]);
   });
 
-  it('Thai Checkers: flying king performs chained multi-jumps landing directly behind each victim', () => {
+  it('Thai Checkers: flying king performs chained multi-jumps only when Jump #2+ victim is immediately adjacent to landing square', () => {
     const thai = getRulePreset('thai');
     const board = new Int8Array(64);
-    // Red King at (7, 0) slides to jump Black at (5, 2) -> lands at (4, 3)
-    // From (4, 3), slides along other diagonal to jump Black at (2, 5) -> lands at (1, 6)
+    // Red King at (7, 0) slides on Jump #1 to jump Black at (5, 2) -> lands at (4, 3)
+    // From (4, 3), immediately adjacent Black at (3, 2) is jumped -> lands at (2, 1)
     board[sq(7, 0)] = RED_KING;
     board[sq(5, 2)] = BLACK_MAN;
-    board[sq(2, 5)] = BLACK_MAN;
+    board[sq(3, 2)] = BLACK_MAN;
 
     const moves = generateLegalMoves(board, 'red', thai);
     expect(moves.length).toBe(1);
-    expect(moves[0].path).toEqual([sq(7, 0), sq(4, 3), sq(1, 6)]);
-    expect(moves[0].captures).toEqual([sq(5, 2), sq(2, 5)]);
+    expect(moves[0].path).toEqual([sq(7, 0), sq(4, 3), sq(2, 1)]);
+    expect(moves[0].captures).toEqual([sq(5, 2), sq(3, 2)]);
   });
 
   it('Non-Forced Capture: includes quiet moves, single jumps, and full multi-jump chains', () => {
@@ -181,5 +186,109 @@ describe('Modular Rule Engine', () => {
     expect(moves.length).toBe(1);
     expect(moves[0].path).toEqual([sq(4, 1), sq(4, 3), sq(2, 3)]);
     expect(moves[0].captures).toEqual([sq(4, 2), sq(3, 3)]);
+  });
+
+  it('Live Screenshot Regression: Thai Checkers king at D8 captures C7 -> B6 and does NOT fly across empty C5/D4 to chain-capture E3', () => {
+    const board = new Int8Array(64);
+    // Exact screenshot position:
+    // Black King: D8 (0,3)
+    board[sq(0, 3)] = BLACK_KING;
+    // Black Men: C3 (5,2), G3 (5,6), C1 (7,2), G1 (7,6)
+    board[sq(5, 2)] = BLACK_MAN;
+    board[sq(5, 6)] = BLACK_MAN;
+    board[sq(7, 2)] = BLACK_MAN;
+    board[sq(7, 6)] = BLACK_MAN;
+    // Red Men: A7 (1,0), C7 (1,2), G7 (1,6), A5 (3,0), E3 (5,4)
+    board[sq(1, 0)] = RED_MAN;
+    board[sq(1, 2)] = RED_MAN;
+    board[sq(1, 6)] = RED_MAN;
+    board[sq(3, 0)] = RED_MAN;
+    board[sq(5, 4)] = RED_MAN;
+
+    // 1. Default Thai Checkers (forcedCapture: true, kingFlyingChainCapture: false)
+    const thai = getRulePreset('thai');
+    const thaiMoves = generateLegalMoves(board, 'black', thai);
+    expect(thaiMoves.length).toBe(1);
+    expect(thaiMoves[0].from).toBe(sq(0, 3)); // D8
+    expect(thaiMoves[0].to).toBe(sq(2, 1)); // B6
+    expect(thaiMoves[0].path).toEqual([sq(0, 3), sq(2, 1)]);
+    expect(thaiMoves[0].captures).toEqual([sq(1, 2)]); // Only C7, NOT E3!
+
+    // 2. Thai Free / No Forced Capture (forcedCapture: false, kingFlyingChainCapture: false)
+    const thaiFree = getRulePreset('thai_free');
+    const thaiFreeCaptures = generateCaptureMoves(board, 'black', thaiFree);
+    expect(thaiFreeCaptures.length).toBe(1);
+    expect(thaiFreeCaptures[0].to).toBe(sq(2, 1));
+    expect(thaiFreeCaptures[0].captures).toEqual([sq(1, 2)]);
+
+    // 3. With kingFlyingChainCapture: true (custom or Brazilian/Russian), distant Jump #2 across C5, D4 to E3 IS allowed
+    const customFlyingChain = {
+      ...thai,
+      id: 'custom',
+      kingFlyingChainCapture: true,
+    };
+    const chainMoves = generateLegalMoves(board, 'black', customFlyingChain);
+    expect(chainMoves.length).toBe(1);
+    expect(chainMoves[0].path).toEqual([sq(0, 3), sq(2, 1), sq(6, 5)]); // D8 -> B6 -> F2
+    expect(chainMoves[0].captures).toEqual([sq(1, 2), sq(5, 4)]); // C7 and E3
+
+    const brazilianMoves = generateLegalMoves(
+      board,
+      'black',
+      getRulePreset('brazilian')
+    );
+    expect(brazilianMoves.every((m) => m.captures.length === 2)).toBe(true);
+    expect(
+      brazilianMoves.some(
+        (m) =>
+          m.captures[0] === sq(1, 2) &&
+          m.captures[1] === sq(5, 4)
+      )
+    ).toBe(true);
+  });
+
+  it('kingFlyingFirstCapture=false blocks distant Jump #1 captures while keeping adjacent Jump #1 and flying quiet moves intact', () => {
+    const baseThai = getRulePreset('thai');
+    const shortCaptureRule = {
+      ...baseThai,
+      id: 'custom',
+      kingFlyingFirstCapture: false,
+      kingFlyingChainCapture: false,
+    };
+
+    const board = new Int8Array(64);
+    board[sq(7, 0)] = RED_KING;
+    board[sq(4, 3)] = BLACK_MAN; // 2 empty squares (6,1) and (5,2) in between
+
+    // Distant Jump #1 is disallowed when kingFlyingFirstCapture is false
+    expect(generateCaptureMoves(board, 'red', shortCaptureRule)).toEqual([]);
+
+    // Non-capture flying quiet moves STILL slide freely across empty squares
+    const quiet = generateQuietMoves(board, 'red', shortCaptureRule);
+    const quietDests = quiet.map((m) => m.to);
+    expect(quietDests).toContain(sq(6, 1));
+    expect(quietDests).toContain(sq(5, 2));
+
+    // Adjacent Jump #1 still works cleanly
+    const adjBoard = new Int8Array(64);
+    adjBoard[sq(7, 0)] = RED_KING;
+    adjBoard[sq(6, 1)] = BLACK_MAN;
+    const adjCaps = generateCaptureMoves(adjBoard, 'red', shortCaptureRule);
+    expect(adjCaps.length).toBe(1);
+    expect(adjCaps[0].to).toBe(sq(5, 2));
+
+    // Share link serialization round-trips custom flying capture flags and stays backward-compatible with 12-flag links
+    const qs = serializeStateToQuery(board, 'red', shortCaptureRule);
+    const restored = deserializeStateFromSearchParams(`?${qs}`)!;
+    expect(restored).not.toBeNull();
+    expect(restored.rule.kingFlyingFirstCapture).toBe(false);
+    expect(restored.rule.kingFlyingChainCapture).toBe(false);
+
+    // Legacy 12-flag Thai URL defaults to kingFlyingFirstCapture=true, kingFlyingChainCapture=false
+    const legacyQs = `b=${'.'.repeat(64)}&t=b&r=thai&flags=8,0,1,0,0,1,1,0,0,1,0,0`;
+    const restoredLegacy = deserializeStateFromSearchParams(`?${legacyQs}`)!;
+    expect(restoredLegacy).not.toBeNull();
+    expect(restoredLegacy.rule.id).toBe('thai');
+    expect(generateCaptureMoves(board, 'red', restoredLegacy.rule).length).toBe(1);
   });
 });

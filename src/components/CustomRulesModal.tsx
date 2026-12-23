@@ -20,6 +20,8 @@ const BOOLEAN_KEYS: (Exclude<keyof Dictionary['ruleFlags'], 'boardSize'>)[] = [
   'maxCapture',
   'maxCaptureKingPriority',
   'flyingKing',
+  'kingFlyingFirstCapture',
+  'kingFlyingChainCapture',
   'kingMustLandDirectlyBehind',
   'menCaptureBackward',
   'menMoveSideways',
@@ -27,6 +29,11 @@ const BOOLEAN_KEYS: (Exclude<keyof Dictionary['ruleFlags'], 'boardSize'>)[] = [
   'midJumpPromotion',
   'removeCapturedDuringJump',
 ];
+
+const FLYING_KING_CHILD_KEYS = new Set<string>([
+  'kingFlyingFirstCapture',
+  'kingFlyingChainCapture',
+]);
 
 export function CustomRulesModal({
   isOpen,
@@ -53,13 +60,18 @@ export function CustomRulesModal({
 
   const toggleFlag = (key: keyof RuleConfig) => {
     setDraft((prev) => {
-      const next = {
+      const nextVal = !prev[key];
+      const next: RuleConfig = {
         ...prev,
         id: 'custom',
         name: 'Custom Rules',
         nameTh: 'กติกากำหนดเอง',
-        [key]: !prev[key],
+        [key]: nextVal,
       };
+      // When turning ON flyingKing from a non-flying preset, enable Jump #1 flying capture by default
+      if (key === 'flyingKing' && nextVal === true && !prev.flyingKing) {
+        next.kingFlyingFirstCapture = true;
+      }
       return sanitizeRuleConfig(next);
     });
   };
@@ -213,12 +225,21 @@ export function CustomRulesModal({
 
           {/* Boolean toggles */}
           {BOOLEAN_KEYS.map((key) => {
+            const isFlyingSubFlag = FLYING_KING_CHILD_KEYS.has(key);
+            if (isFlyingSubFlag && !draft.flyingKing) {
+              return null;
+            }
             const val = Boolean(draft[key as keyof RuleConfig]);
             return (
               <div
                 key={key}
+                data-testid={`rule-toggle-${key}`}
                 onClick={() => toggleFlag(key as keyof RuleConfig)}
-                className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-slate-950/75 border border-slate-800/85 hover:border-slate-700/90 cursor-pointer transition-colors"
+                className={`flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-slate-950/75 border border-slate-800/85 hover:border-slate-700/90 cursor-pointer transition-colors ${
+                  isFlyingSubFlag
+                    ? 'ml-3 border-l-2 border-l-emerald-500/55'
+                    : ''
+                }`}
               >
                 <span className="text-xs sm:text-sm font-medium text-slate-200 leading-snug select-none">
                   {dict.ruleFlags[key]}

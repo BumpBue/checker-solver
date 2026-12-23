@@ -216,12 +216,12 @@ describe('Multi-Jump Chain Capture Integrity & Edge Cases', () => {
     const thai = getRulePreset('thai');
     const board = new Int8Array(64);
     board[sq(7, 0)] = RED_KING;
-    board[sq(5, 2)] = BLACK_MAN;
-    board[sq(2, 5)] = BLACK_MAN;
+    board[sq(5, 2)] = BLACK_MAN; // Jump #1 (flying approach): lands at (4,3)
+    board[sq(3, 4)] = BLACK_MAN; // Jump #2 (adjacent to landing square (4,3)): lands at (2,5)
 
     const legal = generateLegalMoves(board, 'red', thai);
     expect(legal.length).toBe(1);
-    expect(legal[0].path).toEqual([sq(7, 0), sq(4, 3), sq(1, 6)]);
+    expect(legal[0].path).toEqual([sq(7, 0), sq(4, 3), sq(2, 5)]);
 
     const mandatory = getMandatoryCaptureOrigins(legal, thai);
     expect(mandatory.has(sq(7, 0))).toBe(true);
@@ -229,7 +229,7 @@ describe('Multi-Jump Chain Capture Integrity & Edge Cases', () => {
     const initChain = createInitialChain(sq(7, 0));
     const targets1 = getTargetsForChain(legal, initChain);
     expect(targets1.nextStepTargets.has(sq(4, 3))).toBe(true);
-    expect(targets1.shortcutTargets.has(sq(1, 6))).toBe(true);
+    expect(targets1.shortcutTargets.has(sq(2, 5))).toBe(true);
 
     // Step 1: move (7,0) -> (4,3) (mid-chain)
     const step1 = advanceChain(board, 'red', thai, legal, initChain, sq(4, 3));
@@ -249,18 +249,18 @@ describe('Multi-Jump Chain Capture Integrity & Edge Cases', () => {
     };
     expect(shouldAutoRunSolver(solverState, true)).toBe(false);
 
-    // Step 2: move (4,3) -> (1,6) completes the chain
+    // Step 2: move (4,3) -> (2,5) completes the chain
     const step2 = advanceChain(
       board,
       'red',
       thai,
       legal,
       step1.chainState,
-      sq(1, 6)
+      sq(2, 5)
     );
     expect(step2.status).toBe('completed');
     if (step2.status === 'completed') {
-      expect(step2.move.path).toEqual([sq(7, 0), sq(4, 3), sq(1, 6)]);
+      expect(step2.move.path).toEqual([sq(7, 0), sq(4, 3), sq(2, 5)]);
     }
   });
 

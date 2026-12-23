@@ -150,6 +150,8 @@ export interface Dictionary {
     maxCapture: string;
     maxCaptureKingPriority: string;
     flyingKing: string;
+    kingFlyingFirstCapture: string;
+    kingFlyingChainCapture: string;
     kingMustLandDirectlyBehind: string;
     menCaptureBackward: string;
     menMoveSideways: string;
@@ -310,6 +312,8 @@ export const DICTIONARIES: Record<Locale, Dictionary> = {
       maxCapture: 'ต้องกินจำนวนมากที่สุด (Max Capture)',
       maxCaptureKingPriority: 'กินฮอสก่อนเมื่อจำนวนเท่ากัน (อิตาลี)',
       flyingKing: 'ฮอสเดินและกินระยะไกลได้ (Flying King)',
+      kingFlyingFirstCapture: 'ฮอสบินข้ามช่องตอนกินจังหวะแรก',
+      kingFlyingChainCapture: 'ฮอสบินข้ามช่องตอนกินต่อเนื่อง',
       kingMustLandDirectlyBehind: 'ฮอสต้องลงช่องถัดหลังตัวที่กินทันที (ไทย)',
       menCaptureBackward: 'เบี้ยธรรมดากินถอยหลังได้',
       menMoveSideways: 'เบี้ยธรรมดาเดิน/กินด้านข้างได้',
@@ -468,6 +472,8 @@ export const DICTIONARIES: Record<Locale, Dictionary> = {
       maxCapture: 'Maximum Capture Quantity Required',
       maxCaptureKingPriority: 'King Capture Tie-Breaker (Italian)',
       flyingKing: 'Flying King (Long-Range)',
+      kingFlyingFirstCapture: 'Flying King First Capture (Jump #1)',
+      kingFlyingChainCapture: 'Flying King Chain Capture (Jump #2+)',
       kingMustLandDirectlyBehind: 'King Lands Directly Behind Victim (Thai)',
       menCaptureBackward: 'Men Capture Backward',
       menMoveSideways: 'Men Move & Capture Sideways',
