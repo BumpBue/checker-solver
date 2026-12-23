@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   applyOthelloMove,
   ApplyOthelloMoveResult,
+  bitboardToInt8Array,
   createInitialOthelloBoard,
   formatOthelloSquare,
   getDiscCounts,
@@ -355,5 +356,94 @@ describe('Shape State Reducer & Share Link Mask Encoding', () => {
     expect(
       deserializeOthelloStateFromSearchParams('?game=othello&b=' + '.'.repeat(64) + '&m=zz')
     ).toBeNull();
+  });
+});
+
+describe('Swap Starting Discs (Mirrored Start W-B / B-W)', () => {
+  it('sets D4=B, E4=W, D5=W, E5=B with exact 4 legal moves (E3, F4, C5, D6) on standard and cross when mirroredStart=true', () => {
+    for (const shape of ['standard', 'cross'] as const) {
+      const mirrored = createOthelloShapeBoard(shape, true);
+      const arr = bitboardToInt8Array(mirrored);
+      expect(arr[sq('D4')]).toBe(1);
+      expect(arr[sq('E4')]).toBe(-1);
+      expect(arr[sq('D5')]).toBe(-1);
+      expect(arr[sq('E5')]).toBe(1);
+
+      const legal = getLegalMoves(mirrored, 'black')
+        .map(formatOthelloSquare)
+        .sort();
+      expect(legal).toEqual(['C5', 'D6', 'E3', 'F4']);
+    }
+
+    // Donut swaps Black/White ring discs cleanly and preserves 8 legal moves
+    const donutMirrored = createOthelloShapeBoard('donut', true);
+    expect(getDiscCounts(donutMirrored)).toEqual({ black: 4, white: 4, empty: 52 });
+    expect(getLegalMoves(donutMirrored, 'black').length).toBe(8);
+  });
+
+  it('returns identical symmetric scores across all 4 mirrored opening moves on standard and cross', () => {
+    for (const shape of ['standard', 'cross'] as const) {
+      const mirrored = createOthelloShapeBoard(shape, true);
+      const result = searchOthello(mirrored, 'black', {
+        preset: 'fast',
+        maxDepth: 6,
+        maxTimeMs: 1500,
+      });
+
+      expect(result.moveScores.length).toBe(4);
+      const moves = result.moveScores
+        .map((m) => formatOthelloSquare(m.square))
+        .sort();
+      expect(moves).toEqual(['C5', 'D6', 'E3', 'F4']);
+
+      const firstScore = result.moveScores[0].score;
+      for (const ms of result.moveScores) {
+        expect(ms.score).toBe(firstScore);
+      }
+      if (shape === 'standard') {
+        expect(result.isBook).toBe(true);
+      } else {
+        expect(result.isBook).toBeFalsy();
+      }
+    }
+  });
+
+  it('TOGGLE_MIRRORED_START bumps positionEpoch and RESET_BOARD / SWITCH_SHAPE preserve mirroredStart', () => {
+    let state = createInitialOthelloState();
+    expect(state.mirroredStart).toBe(false);
+
+    // Make a move first, then toggle mirrored start
+    state = othelloReducer(state, { type: 'EXECUTE_MOVE', square: sq('F5') });
+    state = othelloReducer(state, { type: 'SET_PV_PREVIEW', index: 0 });
+    const epochBefore = state.positionEpoch;
+
+    state = othelloReducer(state, { type: 'TOGGLE_MIRRORED_START' });
+    expect(state.mirroredStart).toBe(true);
+    expect(state.positionEpoch).toBeGreaterThan(epochBefore);
+    expect(state.pvPreviewIndex).toBeNull();
+    expect(state.history.length).toBe(1);
+    expect(state.turn).toBe('black');
+    expect(bitboardToInt8Array(state.board)[sq('D4')]).toBe(1);
+
+    // Play a mirrored move (E3) then RESET_BOARD -> stays mirrored!
+    state = othelloReducer(state, { type: 'EXECUTE_MOVE', square: sq('E3') });
+    expect(state.history.length).toBe(2);
+    state = othelloReducer(state, { type: 'RESET_BOARD' });
+    expect(state.mirroredStart).toBe(true);
+    expect(state.history.length).toBe(1);
+    expect(bitboardToInt8Array(state.board)[sq('D4')]).toBe(1);
+    expect(bitboardToInt8Array(state.board)[sq('E4')]).toBe(-1);
+
+    // SWITCH_SHAPE to cross -> preserves mirroredStart!
+    state = othelloReducer(state, { type: 'SWITCH_SHAPE', shapeId: 'cross' });
+    expect(state.shapeId).toBe('cross');
+    expect(state.mirroredStart).toBe(true);
+    expect(bitboardToInt8Array(state.board)[sq('D4')]).toBe(1);
+    expect(getLegalMoves(state.board, 'black').map(formatOthelloSquare).sort()).toEqual([
+      'C5',
+      'D6',
+      'E3',
+      'F4',
+    ]);
   });
 });

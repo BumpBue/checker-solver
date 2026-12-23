@@ -417,6 +417,11 @@ export function OthelloWorkspace({
     dispatch({ type: 'RESET_BOARD' });
   }, [cancelInFlightWork, dispatch]);
 
+  const handleToggleMirroredStart = useCallback(() => {
+    cancelInFlightWork();
+    dispatch({ type: 'TOGGLE_MIRRORED_START' });
+  }, [cancelInFlightWork, dispatch]);
+
   const handleClearBoard = useCallback(() => {
     cancelInFlightWork();
     dispatch({ type: 'CLEAR_BOARD' });
@@ -1242,14 +1247,14 @@ export function OthelloWorkspace({
           className="flex-1 min-h-[210px] rounded-xl border border-slate-800/90 bg-[#0f1623]/90 shadow-lg shadow-black/25 backdrop-blur-sm p-3.5 flex flex-col gap-3 overflow-hidden"
           data-testid="othello-controls-card"
         >
-          <div className="shrink-0 grid grid-cols-4 sm:grid-cols-7 gap-1">
+          <div className="shrink-0 grid grid-cols-4 gap-1.5">
             <button
               type="button"
               disabled={state.historyIdx <= 0}
               onClick={handleUndo}
               title={`${dict.undo} (Ctrl+Z)`}
               data-testid="othello-undo-btn"
-              className="min-h-11 lg:min-h-9 px-1 rounded-lg bg-[#090d14]/90 hover:bg-slate-800/85 active:scale-[0.97] disabled:opacity-35 disabled:pointer-events-none border border-slate-800/90 text-slate-200 text-[11px] leading-tight font-medium flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 transition-all whitespace-nowrap"
+              className="min-h-11 lg:min-h-9 px-1.5 rounded-lg bg-[#090d14]/90 hover:bg-slate-800/85 active:scale-[0.97] disabled:opacity-35 disabled:pointer-events-none border border-slate-800/90 text-slate-200 text-[11px] leading-tight font-medium flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 transition-all whitespace-nowrap"
             >
               <Undo2 className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
               <span>{dict.undo}</span>
@@ -1261,7 +1266,7 @@ export function OthelloWorkspace({
               onClick={handleRedo}
               title={`${dict.redo} (Ctrl+Y)`}
               data-testid="othello-redo-btn"
-              className="min-h-11 lg:min-h-9 px-1 rounded-lg bg-[#090d14]/90 hover:bg-slate-800/85 active:scale-[0.97] disabled:opacity-35 disabled:pointer-events-none border border-slate-800/90 text-slate-200 text-[11px] leading-tight font-medium flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 transition-all whitespace-nowrap"
+              className="min-h-11 lg:min-h-9 px-1.5 rounded-lg bg-[#090d14]/90 hover:bg-slate-800/85 active:scale-[0.97] disabled:opacity-35 disabled:pointer-events-none border border-slate-800/90 text-slate-200 text-[11px] leading-tight font-medium flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 transition-all whitespace-nowrap"
             >
               <Redo2 className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
               <span>{dict.redo}</span>
@@ -1272,7 +1277,7 @@ export function OthelloWorkspace({
               onClick={() => dispatch({ type: 'FLIP_BOARD' })}
               title={`${dict.flipBoard} (F)`}
               data-testid="othello-flip-btn"
-              className="min-h-11 lg:min-h-9 px-1 rounded-lg bg-[#090d14]/90 hover:bg-slate-800/85 active:scale-[0.97] border border-slate-800/90 text-slate-200 text-[11px] leading-tight font-medium flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 transition-all whitespace-nowrap"
+              className="min-h-11 lg:min-h-9 px-1.5 rounded-lg bg-[#090d14]/90 hover:bg-slate-800/85 active:scale-[0.97] border border-slate-800/90 text-slate-200 text-[11px] leading-tight font-medium flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 transition-all whitespace-nowrap"
             >
               <ArrowUpDown className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
               <span>{dict.flipBoard}</span>
@@ -1283,7 +1288,7 @@ export function OthelloWorkspace({
               onClick={() => setShowCoords((v) => !v)}
               title={dict.coordsToggle}
               data-testid="othello-coords-btn"
-              className="min-h-11 lg:min-h-9 px-1 rounded-lg bg-[#090d14]/90 hover:bg-slate-800/85 active:scale-[0.97] border border-slate-800/90 text-slate-200 text-[11px] leading-tight font-mono font-medium flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 transition-all whitespace-nowrap"
+              className="min-h-11 lg:min-h-9 px-1.5 rounded-lg bg-[#090d14]/90 hover:bg-slate-800/85 active:scale-[0.97] border border-slate-800/90 text-slate-200 text-[11px] leading-tight font-mono font-medium flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 transition-all whitespace-nowrap"
             >
               <Hash className="w-3.5 h-3.5 text-slate-400 shrink-0" strokeWidth={1.75} />
               <span>{showCoords ? 'A1' : dict.coordsOff}</span>
@@ -1294,7 +1299,7 @@ export function OthelloWorkspace({
               onClick={handleResetBoard}
               title={dict.resetBoard}
               data-testid="othello-reset-btn"
-              className="min-h-11 lg:min-h-9 px-1 rounded-lg bg-[#090d14]/90 hover:bg-slate-800/85 active:scale-[0.97] border border-slate-800/90 text-slate-200 text-[11px] leading-tight font-medium flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 transition-all whitespace-nowrap"
+              className="min-h-11 lg:min-h-9 px-1.5 rounded-lg bg-[#090d14]/90 hover:bg-slate-800/85 active:scale-[0.97] border border-slate-800/90 text-slate-200 text-[11px] leading-tight font-medium flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 transition-all whitespace-nowrap"
             >
               <RotateCcw className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
               <span>{dict.resetBoard}</span>
@@ -1302,10 +1307,80 @@ export function OthelloWorkspace({
 
             <button
               type="button"
+              onClick={handleToggleMirroredStart}
+              title={dict.othelloStartSwapTooltip}
+              aria-pressed={state.mirroredStart}
+              data-testid="othello-start-swap"
+              className={`min-h-11 lg:min-h-9 px-1.5 rounded-lg border text-[11px] leading-tight font-semibold flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 transition-all active:scale-[0.97] whitespace-nowrap ${
+                state.mirroredStart
+                  ? 'bg-emerald-500/15 border-emerald-500/55 text-emerald-100'
+                  : 'bg-[#090d14]/90 hover:bg-slate-800/85 border-slate-800/90 text-slate-200'
+              }`}
+            >
+              <svg
+                viewBox="0 0 16 16"
+                className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"
+                aria-hidden="true"
+              >
+                <rect
+                  x="0.75"
+                  y="0.75"
+                  width="14.5"
+                  height="14.5"
+                  rx="2.5"
+                  fill="#1d563c"
+                  stroke="rgba(148,163,184,0.45)"
+                  strokeWidth="1"
+                />
+                <circle
+                  cx="5"
+                  cy="5"
+                  r="2.6"
+                  fill={state.mirroredStart ? '#0f172a' : '#f8fafc'}
+                  stroke={state.mirroredStart ? '#94a3b8' : '#334155'}
+                  strokeWidth="0.7"
+                />
+                <circle
+                  cx="11"
+                  cy="5"
+                  r="2.6"
+                  fill={state.mirroredStart ? '#f8fafc' : '#0f172a'}
+                  stroke={state.mirroredStart ? '#334155' : '#94a3b8'}
+                  strokeWidth="0.7"
+                />
+                <circle
+                  cx="5"
+                  cy="11"
+                  r="2.6"
+                  fill={state.mirroredStart ? '#f8fafc' : '#0f172a'}
+                  stroke={state.mirroredStart ? '#334155' : '#94a3b8'}
+                  strokeWidth="0.7"
+                />
+                <circle
+                  cx="11"
+                  cy="11"
+                  r="2.6"
+                  fill={state.mirroredStart ? '#0f172a' : '#f8fafc'}
+                  stroke={state.mirroredStart ? '#94a3b8' : '#334155'}
+                  strokeWidth="0.7"
+                />
+              </svg>
+              <span className="sm:hidden">
+                {state.mirroredStart
+                  ? dict.othelloStartBWShort
+                  : dict.othelloStartWBShort}
+              </span>
+              <span className="hidden sm:inline">
+                {state.mirroredStart ? dict.othelloStartBW : dict.othelloStartWB}
+              </span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => handleToggleSetupMode()}
               title={dict.setupMode}
               data-testid="othello-setup-toggle"
-              className={`min-h-11 lg:min-h-9 px-1 rounded-lg border text-[11px] leading-tight font-semibold flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 transition-all active:scale-[0.97] whitespace-nowrap ${
+              className={`min-h-11 lg:min-h-9 px-1.5 rounded-lg border text-[11px] leading-tight font-semibold flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 transition-all active:scale-[0.97] whitespace-nowrap ${
                 state.isSetupMode
                   ? 'bg-sky-500/20 border-sky-400 text-sky-200'
                   : 'bg-[#090d14]/90 hover:bg-slate-800/85 border-slate-800/90 text-slate-200'
@@ -1320,7 +1395,7 @@ export function OthelloWorkspace({
               onClick={handleCopyShareLink}
               title={dict.copyShareLink}
               data-testid="othello-share-btn"
-              className="min-h-11 lg:min-h-9 px-1 rounded-lg bg-[#090d14]/90 hover:bg-slate-800/85 active:scale-[0.97] border border-slate-800/90 text-slate-200 text-[11px] leading-tight font-medium flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 transition-all col-span-2 sm:col-span-1 whitespace-nowrap"
+              className="min-h-11 lg:min-h-9 px-1.5 rounded-lg bg-[#090d14]/90 hover:bg-slate-800/85 active:scale-[0.97] border border-slate-800/90 text-slate-200 text-[11px] leading-tight font-medium flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 transition-all whitespace-nowrap"
             >
               {copiedLink ? (
                 <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" strokeWidth={1.85} />

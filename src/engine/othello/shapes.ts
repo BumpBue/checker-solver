@@ -123,17 +123,20 @@ export const OTHELLO_SHAPE_PRESETS: Record<
 };
 
 export function createOthelloShapeBoard(
-  shapeId: Exclude<OthelloShapeId, 'custom'>
+  shapeId: Exclude<OthelloShapeId, 'custom'>,
+  mirroredStart = false
 ): OthelloBitboard {
   const preset = OTHELLO_SHAPE_PRESETS[shapeId];
   let bb = createEmptyOthelloBoard(preset.playableLo, preset.playableHi);
-  for (const sqStr of preset.initialBlack) {
+  const blackSquares = mirroredStart ? preset.initialWhite : preset.initialBlack;
+  const whiteSquares = mirroredStart ? preset.initialBlack : preset.initialWhite;
+  for (const sqStr of blackSquares) {
     const sq = parseOthelloSquare(sqStr);
     if (sq !== null && sq >= 0) {
       bb = setSquarePiece(bb, sq, 1);
     }
   }
-  for (const sqStr of preset.initialWhite) {
+  for (const sqStr of whiteSquares) {
     const sq = parseOthelloSquare(sqStr);
     if (sq !== null && sq >= 0) {
       bb = setSquarePiece(bb, sq, -1);

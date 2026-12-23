@@ -45,6 +45,11 @@ export interface Dictionary {
   othelloShapeDonut: string;
   othelloShapeCustom: string;
   othelloVoidTool: string;
+  othelloStartSwapTooltip: string;
+  othelloStartWB: string;
+  othelloStartBW: string;
+  othelloStartWBShort: string;
+  othelloStartBWShort: string;
   forcedCaptureOn: string;
   forcedCaptureOff: string;
   forcedShortOn: string;
@@ -200,6 +205,11 @@ export const DICTIONARIES: Record<Locale, Dictionary> = {
     othelloShapeDonut: 'มีรูตรงกลาง',
     othelloShapeCustom: 'กำหนดเอง',
     othelloVoidTool: 'ปิดช่อง',
+    othelloStartSwapTooltip: 'สลับหมากตั้งต้น (ขาว-ดำ / ดำ-ขาว)',
+    othelloStartWB: 'เริ่ม: ขาว-ดำ',
+    othelloStartBW: 'เริ่ม: ดำ-ขาว',
+    othelloStartWBShort: 'ขาว-ดำ',
+    othelloStartBWShort: 'ดำ-ขาว',
     forcedCaptureOn: 'บังคับกิน: เปิด',
     forcedCaptureOff: 'ไม่บังคับกิน',
     forcedShortOn: 'บังคับกิน',
@@ -353,6 +363,11 @@ export const DICTIONARIES: Record<Locale, Dictionary> = {
     othelloShapeDonut: 'Center Void',
     othelloShapeCustom: 'Custom',
     othelloVoidTool: 'Block',
+    othelloStartSwapTooltip: 'Swap starting discs (W-B / B-W)',
+    othelloStartWB: 'Start: W-B',
+    othelloStartBW: 'Start: B-W',
+    othelloStartWBShort: 'W-B',
+    othelloStartBWShort: 'B-W',
     forcedCaptureOn: 'Forced Capture: ON',
     forcedCaptureOff: 'Forced Capture: OFF',
     forcedShortOn: 'Forced ON',

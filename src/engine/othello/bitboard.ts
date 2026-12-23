@@ -85,10 +85,23 @@ export function setSquarePlayable(
 
 /**
  * Standard Othello 8x8 initial position:
- * D4 (27) = White, E4 (28) = Black, D5 (35) = Black, E5 (36) = White.
+ * Default (mirroredStart=false): D4=White, E4=Black, D5=Black, E5=White.
+ * Mirrored (mirroredStart=true): D4=Black, E4=White, D5=White, E5=Black.
  * Black always moves first.
  */
-export function createInitialOthelloBoard(): OthelloBitboard {
+export function createInitialOthelloBoard(
+  mirroredStart = false
+): OthelloBitboard {
+  if (mirroredStart) {
+    return {
+      blackLo: (1 << 27) >>> 0, // D4
+      blackHi: (1 << 4) >>> 0, // E5 (36 - 32 = 4)
+      whiteLo: (1 << 28) >>> 0, // E4
+      whiteHi: (1 << 3) >>> 0, // D5 (35 - 32 = 3)
+      playableLo: FULL_MASK_32,
+      playableHi: FULL_MASK_32,
+    };
+  }
   return {
     blackLo: (1 << 28) >>> 0, // E4
     blackHi: (1 << 3) >>> 0, // D5 (35 - 32 = 3)
