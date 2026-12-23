@@ -1,11 +1,17 @@
 'use client';
 
 import React, { useMemo, useRef, useState } from 'react';
+import { Ban } from 'lucide-react';
 import {
   bitboardToInt8Array,
   cloneOthelloBoard,
   getFlippedSquares,
+  isSquarePlayable,
+  isStandardPlayableMask,
+  normPlayableHi,
+  normPlayableLo,
   setSquarePiece,
+  setSquarePlayable,
 } from '@/engine/othello/bitboard';
 import {
   OthelloBitboard,
@@ -39,7 +45,9 @@ const COLS = 'ABCDEFGH';
 
 interface SetupStrokeState {
   pointerId: number;
+  mode: 'piece' | 'void';
   paintValue: 0 | 1 | -1;
+  targetPlayable: boolean;
   workingBoard: OthelloBitboard;
   mutated: boolean;
   lastPaintedSq: number;
@@ -100,6 +108,38 @@ export function OthelloBoard({
 
   const cells = useMemo(() => bitboardToInt8Array(board), [board]);
 
+  const playableLo = normPlayableLo(board);
+  const playableHi = normPlayableHi(board);
+  const isStandard64 = isStandardPlayableMask(playableLo, playableHi);
+
+  const playableFlags = useMemo(() => {
+    const arr = new Uint8Array(64);
+    for (let sq = 0; sq < 64; sq++) {
+      arr[sq] = isSquarePlayable(board, sq) ? 1 : 0;
+    }
+    return arr;
+  }, [board]);
+
+  // Precompute bottom-most playable visual row per column & left-most playable visual col per row for clean coordinates on any shape
+  const coordAnchors = useMemo(() => {
+    const bottomVrForVc = new Int8Array(8).fill(-1);
+    const leftVcForVr = new Int8Array(8).fill(-1);
+    for (let vr = 0; vr < 8; vr++) {
+      for (let vc = 0; vc < 8; vc++) {
+        const r = flipped ? 7 - vr : vr;
+        const c = flipped ? 7 - vc : vc;
+        const sq = r * 8 + c;
+        if (playableFlags[sq] === 1) {
+          bottomVrForVc[vc] = vr;
+          if (leftVcForVr[vr] === -1) {
+            leftVcForVr[vr] = vc;
+          }
+        }
+      }
+    }
+    return { bottomVrForVc, leftVcForVr };
+  }, [flipped, playableFlags]);
+
   const legalSet = useMemo(() => new Set<number>(legalMoves), [legalMoves]);
 
   const scoreMap = useMemo(() => {
@@ -133,8 +173,6 @@ export function OthelloBoard({
     return new Set<number>(getFlippedSquares(board, turn, hoveredSq));
   }, [board, hoveredSq, isPreviewingPv, isSetupMode, legalSet, turn]);
 
-  // Subtle alternating square tint tailored for Othello across all 3 board themes
-  // Keeps classic tournament green / walnut / slate look with crisp grid lines and high disc contrast
   const getSquareBg = (r: number, c: number) => {
     const isAlt = (r + c) % 2 === 1;
     if (theme.id === 'emerald') {
@@ -168,17 +206,56 @@ export function OthelloBoard({
     const sq = getSquareFromPoint(e.clientX, e.clientY);
     if (sq === null) return;
 
+    if (editorTool === 'void') {
+      const currentlyPlayable = playableFlags[sq] === 1;
+      const targetPlayable = !currentlyPlayable;
+      const workingBoard = setSquarePlayable(
+        cloneOthelloBoard(board),
+        sq,
+        targetPlayable
+      );
+      setupStrokeRef.current = {
+        pointerId: e.pointerId,
+        mode: 'void',
+        paintValue: 0,
+        targetPlayable,
+        workingBoard,
+        mutated: true,
+        lastPaintedSq: sq,
+      };
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore capture errors
+      }
+      onApplySetupBoard(workingBoard, false);
+      return;
+    }
+
+    // Black / White / Eraser brushes:
+    // - Painting Black or White on a Void square restores it to Playable and places the disc.
+    // - Using Eraser on a Void square restores it to an empty Playable square.
     const paintValue: 0 | 1 | -1 =
       editorTool === 'black' ? 1 : editorTool === 'white' ? -1 : 0;
 
-    const currentPiece = cells[sq];
+    const currentlyPlayable = playableFlags[sq] === 1;
+    const currentPiece = currentlyPlayable ? cells[sq] : 0;
     const nextVal: 0 | 1 | -1 =
-      paintValue !== 0 && currentPiece === paintValue ? 0 : paintValue;
+      currentlyPlayable && paintValue !== 0 && currentPiece === paintValue
+        ? 0
+        : paintValue;
 
-    const workingBoard = setSquarePiece(cloneOthelloBoard(board), sq, nextVal);
+    let workingBoard = cloneOthelloBoard(board);
+    if (!currentlyPlayable) {
+      workingBoard = setSquarePlayable(workingBoard, sq, true);
+    }
+    workingBoard = setSquarePiece(workingBoard, sq, nextVal);
+
     setupStrokeRef.current = {
       pointerId: e.pointerId,
+      mode: 'piece',
       paintValue: nextVal,
+      targetPlayable: true,
       workingBoard,
       mutated: true,
       lastPaintedSq: sq,
@@ -197,7 +274,17 @@ export function OthelloBoard({
     const sq = getSquareFromPoint(e.clientX, e.clientY);
     if (sq === null || sq === stroke.lastPaintedSq) return;
 
-    const updated = setSquarePiece(stroke.workingBoard, sq, stroke.paintValue);
+    let updated: OthelloBitboard;
+    if (stroke.mode === 'void') {
+      updated = setSquarePlayable(
+        stroke.workingBoard,
+        sq,
+        stroke.targetPlayable
+      );
+    } else {
+      updated = setSquarePlayable(stroke.workingBoard, sq, true);
+      updated = setSquarePiece(updated, sq, stroke.paintValue);
+    }
     stroke.workingBoard = updated;
     stroke.lastPaintedSq = sq;
     stroke.mutated = true;
@@ -213,6 +300,15 @@ export function OthelloBoard({
     }
   };
 
+  const isVisualPlayable = (vr: number, vc: number): boolean => {
+    if (vr < 0 || vr > 7 || vc < 0 || vc > 7) return false;
+    const r = flipped ? 7 - vr : vr;
+    const c = flipped ? 7 - vc : vc;
+    return playableFlags[r * 8 + c] === 1;
+  };
+
+  const useFramedBox = isStandard64 && !isSetupMode;
+
   return (
     <div
       ref={boardRef}
@@ -221,11 +317,20 @@ export function OthelloBoard({
       onPointerUp={finishSetupStroke}
       onPointerCancel={finishSetupStroke}
       onMouseLeave={() => setHoveredSq(null)}
-      className="relative w-[min(calc(100vw-3.75rem),540px)] lg:w-[min(calc(100dvh-10.5rem),calc(56vw-4.5rem),620px)] aspect-square rounded-xl overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.6)] ring-1 ring-white/15 select-none shrink-0"
-      style={{
-        border: `4px solid ${theme.boardBorder}`,
-      }}
+      className={`relative w-[min(calc(100vw-3.75rem),540px)] lg:w-[min(calc(100dvh-10.5rem),calc(56vw-4.5rem),620px)] aspect-square select-none shrink-0 ${
+        useFramedBox
+          ? 'rounded-xl overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.6)] ring-1 ring-white/15'
+          : isSetupMode
+          ? 'rounded-xl overflow-hidden bg-[#070b12]/70 ring-1 ring-emerald-500/35 p-0.5 shadow-[0_18px_45px_rgba(0,0,0,0.55)]'
+          : 'drop-shadow-[0_18px_36px_rgba(0,0,0,0.68)]'
+      }`}
+      style={
+        useFramedBox
+          ? { border: `4px solid ${theme.boardBorder}` }
+          : undefined
+      }
       data-testid="othello-board"
+      data-standard-shape={isStandard64 ? 'true' : 'false'}
     >
       <div
         className="grid w-full h-full"
@@ -240,6 +345,42 @@ export function OthelloBoard({
           const r = flipped ? 7 - vr : vr;
           const c = flipped ? 7 - vc : vc;
           const sq = r * 8 + c;
+          const isPlayable = playableFlags[sq] === 1;
+
+          // Void / Blocked square rendering
+          if (!isPlayable) {
+            if (!isSetupMode) {
+              // Normal mode: completely transparent/recessed silhouette void
+              return (
+                <div
+                  key={sq}
+                  data-sq={sq}
+                  data-playable="false"
+                  data-testid={`othello-void-${sq}`}
+                  aria-hidden="true"
+                  className="pointer-events-none bg-transparent"
+                />
+              );
+            }
+
+            // Setup mode: interactive ghost slot so users can toggle Void <-> Playable
+            return (
+              <div
+                key={sq}
+                data-sq={sq}
+                data-playable="false"
+                data-testid={`othello-void-${sq}`}
+                style={{ touchAction: 'none' }}
+                className="group relative flex items-center justify-center bg-slate-950/55 border border-dashed border-slate-700/60 hover:border-rose-400/70 hover:bg-rose-950/25 cursor-crosshair transition-colors"
+                title={`${COLS[c]}${r + 1} (Void)`}
+              >
+                <Ban
+                  className="w-3.5 h-3.5 text-slate-600 group-hover:text-rose-300 transition-colors pointer-events-none"
+                  strokeWidth={1.6}
+                />
+              </div>
+            );
+          }
 
           const piece = cells[sq];
           const isLegal = !isSetupMode && !isPreviewingPv && legalSet.has(sq);
@@ -250,14 +391,49 @@ export function OthelloBoard({
           const isHoverFlipTarget = hoverFlipSet.has(sq);
           const isHoveredLegal = hoveredSq === sq && isLegal;
 
-          const showColCoord = showCoords && vr === 7;
-          const showRowCoord = showCoords && vc === 0;
+          const showColCoord =
+            showCoords && coordAnchors.bottomVrForVc[vc] === vr;
+          const showRowCoord =
+            showCoords && coordAnchors.leftVcForVr[vr] === vc;
+
+          // Sculpted contour borders along Void / off-board boundaries for irregular shapes
+          let contourStyle: React.CSSProperties | undefined;
+          if (!useFramedBox && !isSetupMode) {
+            const topOpen = !isVisualPlayable(vr - 1, vc);
+            const bottomOpen = !isVisualPlayable(vr + 1, vc);
+            const leftOpen = !isVisualPlayable(vr, vc - 1);
+            const rightOpen = !isVisualPlayable(vr, vc + 1);
+            const wallBorder = `3px solid ${theme.boardBorder}`;
+            const gridBorder = '0.5px solid rgba(0, 0, 0, 0.28)';
+
+            contourStyle = {
+              borderTop: topOpen ? wallBorder : gridBorder,
+              borderBottom: bottomOpen ? wallBorder : gridBorder,
+              borderLeft: leftOpen ? wallBorder : gridBorder,
+              borderRight: rightOpen ? wallBorder : gridBorder,
+              borderTopLeftRadius: topOpen && leftOpen ? '9px' : undefined,
+              borderTopRightRadius: topOpen && rightOpen ? '9px' : undefined,
+              borderBottomLeftRadius: bottomOpen && leftOpen ? '9px' : undefined,
+              borderBottomRightRadius:
+                bottomOpen && rightOpen ? '9px' : undefined,
+            };
+          }
+
+          // Only show B2/F2/B6/F6 star-dots when all 4 squares around the intersection are playable
+          const showStarDot =
+            (r === 1 || r === 5) &&
+            (c === 1 || c === 5) &&
+            playableFlags[r * 8 + c] === 1 &&
+            playableFlags[r * 8 + (c + 1)] === 1 &&
+            playableFlags[(r + 1) * 8 + c] === 1 &&
+            playableFlags[(r + 1) * 8 + (c + 1)] === 1;
 
           return (
             <button
               key={sq}
               type="button"
               data-sq={sq}
+              data-playable="true"
               data-testid={`othello-sq-${sq}`}
               onClick={() => {
                 if (isSetupMode || isPreviewingPv) return;
@@ -278,9 +454,15 @@ export function OthelloBoard({
               }}
               style={{
                 backgroundColor: getSquareBg(r, c),
-                touchAction: isSetupMode && !isPreviewingPv ? 'none' : 'manipulation',
+                touchAction:
+                  isSetupMode && !isPreviewingPv ? 'none' : 'manipulation',
+                ...contourStyle,
               }}
-              className={`relative flex items-center justify-center border-[0.5px] border-black/25 focus:outline-none ${
+              className={`relative flex items-center justify-center focus:outline-none ${
+                useFramedBox || isSetupMode
+                  ? 'border-[0.5px] border-black/25'
+                  : ''
+              } ${
                 isSetupMode && !isPreviewingPv
                   ? 'cursor-crosshair'
                   : isLegal
@@ -290,7 +472,7 @@ export function OthelloBoard({
               aria-label={`Othello square ${COLS[c]}${r + 1}`}
             >
               {/* Subtle Othello star-point dots on intersections B2/F2/B6/F6 corners */}
-              {(r === 1 || r === 5) && (c === 1 || c === 5) && (
+              {showStarDot && !flipped && (
                 <span className="absolute -bottom-[3px] -right-[3px] w-1.5 h-1.5 rounded-full bg-black/45 pointer-events-none z-10" />
               )}
 
@@ -330,16 +512,12 @@ export function OthelloBoard({
                     isHoverFlipTarget ? `othello-flip-preview-${sq}` : undefined
                   }
                 >
-                  {/* Inner subtle rim */}
                   <div
                     className={`w-[74%] h-[74%] rounded-full border ${
-                      piece === 1
-                        ? 'border-white/10'
-                        : 'border-slate-400/35'
+                      piece === 1 ? 'border-white/10' : 'border-slate-400/35'
                     }`}
                   />
 
-                  {/* Subtle last-move center dot */}
                   {isLastPlaced && (
                     <span
                       className={`absolute w-2 h-2 rounded-full ${
@@ -378,7 +556,7 @@ export function OthelloBoard({
                 </>
               )}
 
-              {/* Crisp A-H / 1-8 Coordinates */}
+              {/* Crisp A-H / 1-8 Coordinates along playable contour edges */}
               {showColCoord && (
                 <span
                   style={{ color: getCoordColor() }}

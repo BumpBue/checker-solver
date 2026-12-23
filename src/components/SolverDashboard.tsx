@@ -41,8 +41,12 @@ import {
   formatMoveNotation,
   generateLegalMoves,
 } from '@/engine/board';
-import { getDiscCounts } from '@/engine/othello/bitboard';
-import { OTHELLO_PRESETS, OthelloPreset } from '@/engine/othello/types';
+import { getDiscCounts, getPlayableCount } from '@/engine/othello/bitboard';
+import {
+  OTHELLO_PRESETS,
+  OthelloPreset,
+  OthelloShapeId,
+} from '@/engine/othello/types';
 import { RULE_PRESETS } from '@/engine/rules';
 import { MATE_SCORE } from '@/engine/search';
 import { Color, Move, oppositeColor, RuleConfig, SearchResult } from '@/engine/types';
@@ -790,6 +794,10 @@ export function SolverDashboard() {
     () => getDiscCounts(othelloState.board),
     [othelloState.board]
   );
+  const othelloPlayableCount = useMemo(
+    () => getPlayableCount(othelloState.board),
+    [othelloState.board]
+  );
   const othelloExactActive =
     othelloCounts.empty <= OTHELLO_PRESETS[othelloPreset].exactEndgameEmpty ||
     Boolean(othelloState.searchResult?.isExact);
@@ -991,9 +999,33 @@ export function SolverDashboard() {
             </div>
           ) : (
             <div
-              className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 sm:gap-2 order-3 lg:order-2 w-full lg:w-auto justify-between lg:justify-center"
+              className="flex flex-nowrap sm:flex-wrap items-center gap-1 sm:gap-2 order-3 lg:order-2 w-full lg:w-auto justify-between lg:justify-center"
               data-testid="othello-topbar-controls"
             >
+              {/* Othello Board Shape Selector */}
+              <select
+                value={othelloState.shapeId}
+                onChange={(e) => {
+                  const next = e.target.value as OthelloShapeId;
+                  if (next === 'custom') return;
+                  othelloDispatch({ type: 'SWITCH_SHAPE', shapeId: next });
+                }}
+                aria-label={dict.othelloShapeLabel}
+                data-testid="othello-shape-select"
+                className="min-h-11 lg:min-h-9 flex-1 min-w-0 max-w-[124px] sm:max-w-[170px] sm:flex-initial pl-2 pr-6 py-1 rounded-lg bg-slate-900/95 border border-slate-800 hover:border-slate-700 text-[11px] sm:text-xs font-medium text-slate-100 focus:outline-none focus:ring-1 focus:ring-emerald-500 truncate transition-colors"
+              >
+                {othelloState.shapeId === 'custom' && (
+                  <option value="custom">
+                    {dict.othelloShapeCustom} ({othelloPlayableCount})
+                  </option>
+                )}
+                <option value="standard">{dict.othelloShapeStandard}</option>
+                <option value="cross">{dict.othelloShapeCross}</option>
+                <option value="octagon">{dict.othelloShapeOctagon}</option>
+                <option value="mini6">{dict.othelloShapeMini6}</option>
+                <option value="donut">{dict.othelloShapeDonut}</option>
+              </select>
+
               {/* Othello My Side Switcher (Compact on Mobile -> 2-row header <= 125px) */}
               <div
                 className="min-h-11 lg:min-h-9 flex items-center rounded-lg bg-slate-900/95 border border-slate-800 p-0.5 shrink-0"
@@ -1009,7 +1041,7 @@ export function SolverDashboard() {
                     othelloDispatch({ type: 'SET_MY_SIDE', side: 'black' })
                   }
                   data-testid="othello-side-black"
-                  className={`min-h-11 sm:min-h-8 lg:min-h-7 px-2 sm:px-2.5 rounded-md text-xs font-semibold flex items-center gap-1 sm:gap-1.5 transition-all whitespace-nowrap ${
+                  className={`min-h-11 sm:min-h-8 lg:min-h-7 px-1.5 sm:px-2.5 rounded-md text-xs font-semibold flex items-center gap-1 sm:gap-1.5 transition-all whitespace-nowrap ${
                     othelloState.mySide === 'black'
                       ? 'bg-slate-700/90 border border-slate-400/65 text-slate-50 shadow-sm'
                       : 'border border-transparent text-slate-400 hover:text-slate-200'
@@ -1025,7 +1057,7 @@ export function SolverDashboard() {
                     othelloDispatch({ type: 'SET_MY_SIDE', side: 'white' })
                   }
                   data-testid="othello-side-white"
-                  className={`min-h-11 sm:min-h-8 lg:min-h-7 px-2 sm:px-2.5 rounded-md text-xs font-semibold flex items-center gap-1 sm:gap-1.5 transition-all whitespace-nowrap ${
+                  className={`min-h-11 sm:min-h-8 lg:min-h-7 px-1.5 sm:px-2.5 rounded-md text-xs font-semibold flex items-center gap-1 sm:gap-1.5 transition-all whitespace-nowrap ${
                     othelloState.mySide === 'white'
                       ? 'bg-slate-100/95 border border-slate-300 text-slate-950 shadow-sm'
                       : 'border border-transparent text-slate-400 hover:text-slate-200'
@@ -1039,7 +1071,7 @@ export function SolverDashboard() {
               {/* Live Disc Counter (Black X : White Y) + Empty Counter + EXACT Badge */}
               <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
                 <div
-                  className="min-h-11 lg:min-h-9 px-2 sm:px-3 rounded-lg bg-slate-900/95 border border-slate-800 flex items-center gap-1.5 sm:gap-2 text-xs font-mono tabular-nums font-bold"
+                  className="min-h-11 lg:min-h-9 px-1.5 sm:px-3 rounded-lg bg-slate-900/95 border border-slate-800 flex items-center gap-1 sm:gap-2 text-xs font-mono tabular-nums font-bold"
                   data-testid="othello-disc-counter"
                 >
                   <span className="flex items-center gap-1 text-slate-100">
@@ -1056,10 +1088,10 @@ export function SolverDashboard() {
                 </div>
 
                 <div
-                  className="min-h-11 lg:min-h-9 px-2 sm:px-2.5 rounded-lg bg-slate-900/95 border border-slate-800 flex items-center gap-1 text-xs font-mono tabular-nums text-slate-300 whitespace-nowrap"
+                  className="min-h-11 lg:min-h-9 px-1.5 sm:px-2.5 rounded-lg bg-slate-900/95 border border-slate-800 flex items-center gap-1 text-xs font-mono tabular-nums text-slate-300 whitespace-nowrap"
                   data-testid="othello-empty-counter"
                 >
-                  <span className="text-slate-400 font-sans text-[11px]">
+                  <span className="text-slate-400 font-sans text-[10px] sm:text-[11px]">
                     {dict.othelloEmptyLabel}
                   </span>
                   <span className="font-bold text-slate-100">
@@ -1069,10 +1101,10 @@ export function SolverDashboard() {
 
                 {othelloExactActive && (
                   <span
-                    className="min-h-11 lg:min-h-9 px-1.5 sm:px-2 rounded-lg bg-emerald-500/20 border border-emerald-400/65 text-emerald-200 text-[10px] sm:text-[11px] font-mono font-bold flex items-center gap-1 whitespace-nowrap"
+                    className="hidden sm:flex min-h-9 px-2 rounded-lg bg-emerald-500/20 border border-emerald-400/65 text-emerald-200 text-[11px] font-mono font-bold items-center gap-1 whitespace-nowrap"
                     data-testid="othello-topbar-exact"
                   >
-                    <Sparkles className="w-3 h-3 hidden sm:inline" strokeWidth={2} />
+                    <Sparkles className="w-3 h-3" strokeWidth={2} />
                     <span>{dict.othelloExactBadge}</span>
                   </span>
                 )}

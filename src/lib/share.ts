@@ -3,8 +3,15 @@ import { Color, RuleConfig } from '@/engine/types';
 import {
   bitboardToInt8Array,
   int8ArrayToBitboard,
+  isStandardPlayableMask,
+  normPlayableHi,
+  normPlayableLo,
 } from '@/engine/othello/bitboard';
-import { OthelloBitboard, OthelloColor } from '@/engine/othello/types';
+import {
+  FULL_MASK_32,
+  OthelloBitboard,
+  OthelloColor,
+} from '@/engine/othello/types';
 
 const PIECE_CHAR: Record<number, string> = {
   '0': '.',
@@ -117,6 +124,14 @@ export function serializeOthelloStateToQuery(
   params.set('game', 'othello');
   params.set('b', bStr);
   params.set('t', turn === 'white' ? 'w' : 'b');
+
+  const pLo = normPlayableLo(board);
+  const pHi = normPlayableHi(board);
+  if (!isStandardPlayableMask(pLo, pHi)) {
+    const hexMask =
+      pHi.toString(16).padStart(8, '0') + pLo.toString(16).padStart(8, '0');
+    params.set('m', hexMask);
+  }
   return params.toString();
 }
 
@@ -130,13 +145,22 @@ export function deserializeOthelloStateFromSearchParams(
     const tStr = params.get('t');
     if (!bStr || bStr.length !== 64) return null;
 
+    let playableLo = FULL_MASK_32;
+    let playableHi = FULL_MASK_32;
+    const mStr = params.get('m');
+    if (mStr !== null) {
+      if (!/^[0-9a-fA-F]{16}$/.test(mStr)) return null;
+      playableHi = parseInt(mStr.slice(0, 8), 16) >>> 0;
+      playableLo = parseInt(mStr.slice(8, 16), 16) >>> 0;
+    }
+
     const arr = new Int8Array(64);
     for (let i = 0; i < 64; i++) {
       const ch = bStr[i];
       arr[i] = ch === 'b' ? 1 : ch === 'w' ? -1 : 0;
     }
     const turn: OthelloColor = tStr === 'w' ? 'white' : 'black';
-    return { board: int8ArrayToBitboard(arr), turn };
+    return { board: int8ArrayToBitboard(arr, playableLo, playableHi), turn };
   } catch {
     return null;
   }

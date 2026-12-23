@@ -9,6 +9,7 @@ import React, {
 } from 'react';
 import {
   ArrowUpDown,
+  Ban,
   BookOpen,
   Check,
   Cpu,
@@ -297,8 +298,8 @@ export function OthelloWorkspace({
 
   const shouldTrigger = isActive && shouldAutoRunOthelloSolver(state, autoSolve);
   useEffect(() => {
+    cancelInFlightWork();
     if (!shouldTrigger) {
-      cancelInFlightWork();
       return;
     }
     const epochSnapshot = state.positionEpoch;
@@ -307,7 +308,7 @@ export function OthelloWorkspace({
 
     const timer = setTimeout(() => {
       runSearch(boardSnapshot, turnSnapshot, preset, epochSnapshot);
-    }, 50);
+    }, 45);
 
     return () => clearTimeout(timer);
   }, [
@@ -660,6 +661,26 @@ export function OthelloWorkspace({
               >
                 <Eraser className="w-4 h-4" strokeWidth={1.75} />
               </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  dispatch({
+                    type: 'SET_EDITOR_TOOL',
+                    tool: 'void' as OthelloEditorTool,
+                  })
+                }
+                title={dict.othelloVoidTool}
+                data-testid="othello-palette-void"
+                className={`min-h-11 lg:min-h-9 px-2.5 rounded-lg border flex items-center gap-1.5 text-xs font-semibold transition-colors ${
+                  state.editorTool === 'void'
+                    ? 'bg-amber-500/20 border-amber-400 text-amber-100 ring-1 ring-amber-400/50'
+                    : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-700'
+                }`}
+              >
+                <Ban className="w-3.5 h-3.5 text-amber-300 shrink-0" strokeWidth={1.85} />
+                <span>{dict.othelloVoidTool}</span>
+              </button>
             </div>
 
             <div className="flex items-center gap-1.5 flex-wrap">
@@ -667,7 +688,7 @@ export function OthelloWorkspace({
                 <button
                   type="button"
                   onClick={() => handleSetTurn('black')}
-                  className={`min-h-9 lg:min-h-7 px-2 rounded-md text-[11px] font-semibold transition-colors ${
+                  className={`min-h-11 sm:min-h-8 lg:min-h-7 px-2 rounded-md text-[11px] font-semibold transition-colors ${
                     state.turn === 'black'
                       ? 'bg-slate-700 text-slate-50'
                       : 'text-slate-400 hover:text-slate-200'
@@ -678,7 +699,7 @@ export function OthelloWorkspace({
                 <button
                   type="button"
                   onClick={() => handleSetTurn('white')}
-                  className={`min-h-9 lg:min-h-7 px-2 rounded-md text-[11px] font-semibold transition-colors ${
+                  className={`min-h-11 sm:min-h-8 lg:min-h-7 px-2 rounded-md text-[11px] font-semibold transition-colors ${
                     state.turn === 'white'
                       ? 'bg-slate-200 text-slate-950'
                       : 'text-slate-400 hover:text-slate-200'

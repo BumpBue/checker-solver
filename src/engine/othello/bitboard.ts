@@ -1,4 +1,9 @@
-import { oppositeOthelloColor, OthelloBitboard, OthelloColor } from './types';
+import {
+  FULL_MASK_32,
+  oppositeOthelloColor,
+  OthelloBitboard,
+  OthelloColor,
+} from './types';
 
 export const NOT_A = 0xfefefefe | 0;
 export const NOT_H = 0x7f7f7f7f | 0;
@@ -7,6 +12,76 @@ export const CORNER_LO = (1 << 0) | (1 << 7); // A1 (0), H1 (7)
 export const CORNER_HI = (1 << 24) | (1 << 31); // A8 (56), H8 (63)
 
 export const PASS_MOVE = -1;
+
+export function normPlayableLo(bb: OthelloBitboard): number {
+  return bb.playableLo !== undefined ? bb.playableLo >>> 0 : FULL_MASK_32;
+}
+
+export function normPlayableHi(bb: OthelloBitboard): number {
+  return bb.playableHi !== undefined ? bb.playableHi >>> 0 : FULL_MASK_32;
+}
+
+export function isStandardPlayableMask(
+  playableLo: number,
+  playableHi: number
+): boolean {
+  return (
+    (playableLo >>> 0) === FULL_MASK_32 && (playableHi >>> 0) === FULL_MASK_32
+  );
+}
+
+export function isSquarePlayable(bb: OthelloBitboard, sq: number): boolean {
+  if (sq < 0 || sq > 63) return false;
+  if (sq < 32) {
+    return (normPlayableLo(bb) & (1 << sq)) !== 0;
+  }
+  return (normPlayableHi(bb) & (1 << (sq - 32))) !== 0;
+}
+
+export function setSquarePlayable(
+  bb: OthelloBitboard,
+  sq: number,
+  playable: boolean
+): OthelloBitboard {
+  if (sq < 0 || sq > 63) return cloneOthelloBoard(bb);
+  let pLo = normPlayableLo(bb);
+  let pHi = normPlayableHi(bb);
+  let bLo = bb.blackLo >>> 0;
+  let bHi = bb.blackHi >>> 0;
+  let wLo = bb.whiteLo >>> 0;
+  let wHi = bb.whiteHi >>> 0;
+
+  if (sq < 32) {
+    const bit = 1 << sq;
+    if (playable) {
+      pLo = (pLo | bit) >>> 0;
+    } else {
+      const clear = ~bit;
+      pLo = (pLo & clear) >>> 0;
+      bLo = (bLo & clear) >>> 0;
+      wLo = (wLo & clear) >>> 0;
+    }
+  } else {
+    const bit = 1 << (sq - 32);
+    if (playable) {
+      pHi = (pHi | bit) >>> 0;
+    } else {
+      const clear = ~bit;
+      pHi = (pHi & clear) >>> 0;
+      bHi = (bHi & clear) >>> 0;
+      wHi = (wHi & clear) >>> 0;
+    }
+  }
+
+  return {
+    blackLo: bLo,
+    blackHi: bHi,
+    whiteLo: wLo,
+    whiteHi: wHi,
+    playableLo: pLo,
+    playableHi: pHi,
+  };
+}
 
 /**
  * Standard Othello 8x8 initial position:
@@ -19,24 +94,35 @@ export function createInitialOthelloBoard(): OthelloBitboard {
     blackHi: (1 << 3) >>> 0, // D5 (35 - 32 = 3)
     whiteLo: (1 << 27) >>> 0, // D4
     whiteHi: (1 << 4) >>> 0, // E5 (36 - 32 = 4)
+    playableLo: FULL_MASK_32,
+    playableHi: FULL_MASK_32,
   };
 }
 
-export function createEmptyOthelloBoard(): OthelloBitboard {
+export function createEmptyOthelloBoard(
+  playableLo: number = FULL_MASK_32,
+  playableHi: number = FULL_MASK_32
+): OthelloBitboard {
   return {
     blackLo: 0,
     blackHi: 0,
     whiteLo: 0,
     whiteHi: 0,
+    playableLo: playableLo >>> 0,
+    playableHi: playableHi >>> 0,
   };
 }
 
 export function cloneOthelloBoard(bb: OthelloBitboard): OthelloBitboard {
+  const pLo = normPlayableLo(bb);
+  const pHi = normPlayableHi(bb);
   return {
-    blackLo: bb.blackLo >>> 0,
-    blackHi: bb.blackHi >>> 0,
-    whiteLo: bb.whiteLo >>> 0,
-    whiteHi: bb.whiteHi >>> 0,
+    blackLo: (bb.blackLo & pLo) >>> 0,
+    blackHi: (bb.blackHi & pHi) >>> 0,
+    whiteLo: (bb.whiteLo & pLo) >>> 0,
+    whiteHi: (bb.whiteHi & pHi) >>> 0,
+    playableLo: pLo,
+    playableHi: pHi,
   };
 }
 
@@ -58,18 +144,30 @@ export function ctz32(x: number): number {
   return 31 - Math.clz32(x & -x);
 }
 
+export function getPlayableCount(bb: OthelloBitboard): number {
+  return popcount64(normPlayableLo(bb), normPlayableHi(bb));
+}
+
 export function getDiscCounts(bb: OthelloBitboard): {
   black: number;
   white: number;
   empty: number;
 } {
-  const black = popcount64(bb.blackLo, bb.blackHi);
-  const white = popcount64(bb.whiteLo, bb.whiteHi);
-  return { black, white, empty: 64 - black - white };
+  const pLo = normPlayableLo(bb);
+  const pHi = normPlayableHi(bb);
+  const bLo = bb.blackLo & pLo;
+  const bHi = bb.blackHi & pHi;
+  const wLo = bb.whiteLo & pLo;
+  const wHi = bb.whiteHi & pHi;
+  const black = popcount64(bLo, bHi);
+  const white = popcount64(wLo, wHi);
+  const empty = popcount64(pLo & ~(bLo | wLo), pHi & ~(bHi | wHi));
+  return { black, white, empty };
 }
 
 export function getSquarePiece(bb: OthelloBitboard, sq: number): 0 | 1 | -1 {
   if (sq < 0 || sq > 63) return 0;
+  if (!isSquarePlayable(bb, sq)) return 0;
   if (sq < 32) {
     const bit = 1 << sq;
     if ((bb.blackLo & bit) !== 0) return 1;
@@ -88,15 +186,23 @@ export function setSquarePiece(
   piece: 0 | 1 | -1
 ): OthelloBitboard {
   if (sq < 0 || sq > 63) return cloneOthelloBoard(bb);
-  let { blackLo, blackHi, whiteLo, whiteHi } = bb;
+  let pLo = normPlayableLo(bb);
+  let pHi = normPlayableHi(bb);
+  let blackLo = bb.blackLo & pLo;
+  let blackHi = bb.blackHi & pHi;
+  let whiteLo = bb.whiteLo & pLo;
+  let whiteHi = bb.whiteHi & pHi;
+
   if (sq < 32) {
     const bit = 1 << sq;
     const clear = ~bit;
+    if (piece !== 0) pLo |= bit;
     blackLo = (blackLo & clear) | (piece === 1 ? bit : 0);
     whiteLo = (whiteLo & clear) | (piece === -1 ? bit : 0);
   } else {
     const bit = 1 << (sq - 32);
     const clear = ~bit;
+    if (piece !== 0) pHi |= bit;
     blackHi = (blackHi & clear) | (piece === 1 ? bit : 0);
     whiteHi = (whiteHi & clear) | (piece === -1 ? bit : 0);
   }
@@ -105,30 +211,34 @@ export function setSquarePiece(
     blackHi: blackHi >>> 0,
     whiteLo: whiteLo >>> 0,
     whiteHi: whiteHi >>> 0,
+    playableLo: pLo >>> 0,
+    playableHi: pHi >>> 0,
   };
 }
 
 export function bitboardToInt8Array(bb: OthelloBitboard): Int8Array {
   const arr = new Int8Array(64);
-  let bLo = bb.blackLo | 0;
+  const pLo = normPlayableLo(bb);
+  const pHi = normPlayableHi(bb);
+  let bLo = (bb.blackLo & pLo) | 0;
   while (bLo !== 0) {
     const sq = ctz32(bLo);
     arr[sq] = 1;
     bLo &= bLo - 1;
   }
-  let bHi = bb.blackHi | 0;
+  let bHi = (bb.blackHi & pHi) | 0;
   while (bHi !== 0) {
     const sq = 32 + ctz32(bHi);
     arr[sq] = 1;
     bHi &= bHi - 1;
   }
-  let wLo = bb.whiteLo | 0;
+  let wLo = (bb.whiteLo & pLo) | 0;
   while (wLo !== 0) {
     const sq = ctz32(wLo);
     arr[sq] = -1;
     wLo &= wLo - 1;
   }
-  let wHi = bb.whiteHi | 0;
+  let wHi = (bb.whiteHi & pHi) | 0;
   while (wHi !== 0) {
     const sq = 32 + ctz32(wHi);
     arr[sq] = -1;
@@ -137,11 +247,18 @@ export function bitboardToInt8Array(bb: OthelloBitboard): Int8Array {
   return arr;
 }
 
-export function int8ArrayToBitboard(arr: ArrayLike<number>): OthelloBitboard {
+export function int8ArrayToBitboard(
+  arr: ArrayLike<number>,
+  playableLo: number = FULL_MASK_32,
+  playableHi: number = FULL_MASK_32
+): OthelloBitboard {
   let blackLo = 0;
   let blackHi = 0;
   let whiteLo = 0;
   let whiteHi = 0;
+  const pLo = playableLo >>> 0;
+  const pHi = playableHi >>> 0;
+
   for (let sq = 0; sq < 64 && sq < arr.length; sq++) {
     const v = arr[sq];
     if (v === 1) {
@@ -153,10 +270,12 @@ export function int8ArrayToBitboard(arr: ArrayLike<number>): OthelloBitboard {
     }
   }
   return {
-    blackLo: blackLo >>> 0,
-    blackHi: blackHi >>> 0,
-    whiteLo: whiteLo >>> 0,
-    whiteHi: whiteHi >>> 0,
+    blackLo: (blackLo & pLo) >>> 0,
+    blackHi: (blackHi & pHi) >>> 0,
+    whiteLo: (whiteLo & pLo) >>> 0,
+    whiteHi: (whiteHi & pHi) >>> 0,
+    playableLo: pLo,
+    playableHi: pHi,
   };
 }
 
@@ -168,17 +287,20 @@ export interface Mask64 {
 
 /**
  * Pure 32-bit dual-word 8-direction legal move generator (Dumb7Fill).
- * Zero BigInt, zero heap allocation when writing into `out`.
+ * Mask-aware: Void squares are 0 in `p`, `o`, and `playable`, so rays stop cleanly
+ * at Void walls and never land on or cross through Void squares.
  */
 export function computeLegalMovesMask(
   pLo: number,
   pHi: number,
   oLo: number,
   oHi: number,
-  out: Mask64
+  out: Mask64,
+  playableLo: number = FULL_MASK_32,
+  playableHi: number = FULL_MASK_32
 ): void {
-  const emptyLo = ~(pLo | oLo);
-  const emptyHi = ~(pHi | oHi);
+  const emptyLo = ~(pLo | oLo) & playableLo;
+  const emptyHi = ~(pHi | oHi) & playableHi;
 
   const oInnerLo = oLo & 0x7e7e7e7e; // cols B..G
   const oInnerHi = oHi & 0x7e7e7e7e;
@@ -339,6 +461,7 @@ export function computeLegalMovesMask(
 /**
  * Pure 32-bit dual-word flip mask calculation for placing a disc at `sq` (0..63).
  * Writes flipped opponent disc bits into `out` (does NOT include `sq` itself).
+ * Because Void squares have 0 in both `p` and `o`, rays stop cleanly at Void walls.
  */
 export function computeFlipMask(
   pLo: number,
@@ -557,27 +680,40 @@ export function computeFlipMask(
 export function getPlayerMasks(
   bb: OthelloBitboard,
   turn: OthelloColor
-): { pLo: number; pHi: number; oLo: number; oHi: number } {
+): {
+  pLo: number;
+  pHi: number;
+  oLo: number;
+  oHi: number;
+  playableLo: number;
+  playableHi: number;
+} {
+  const playableLo = normPlayableLo(bb);
+  const playableHi = normPlayableHi(bb);
   if (turn === 'black') {
     return {
-      pLo: bb.blackLo | 0,
-      pHi: bb.blackHi | 0,
-      oLo: bb.whiteLo | 0,
-      oHi: bb.whiteHi | 0,
+      pLo: (bb.blackLo & playableLo) | 0,
+      pHi: (bb.blackHi & playableHi) | 0,
+      oLo: (bb.whiteLo & playableLo) | 0,
+      oHi: (bb.whiteHi & playableHi) | 0,
+      playableLo,
+      playableHi,
     };
   }
   return {
-    pLo: bb.whiteLo | 0,
-    pHi: bb.whiteHi | 0,
-    oLo: bb.blackLo | 0,
-    oHi: bb.blackHi | 0,
+    pLo: (bb.whiteLo & playableLo) | 0,
+    pHi: (bb.whiteHi & playableHi) | 0,
+    oLo: (bb.blackLo & playableLo) | 0,
+    oHi: (bb.blackHi & playableHi) | 0,
+    playableLo,
+    playableHi,
   };
 }
 
 export function getLegalMoves(bb: OthelloBitboard, turn: OthelloColor): number[] {
-  const { pLo, pHi, oLo, oHi } = getPlayerMasks(bb, turn);
+  const { pLo, pHi, oLo, oHi, playableLo, playableHi } = getPlayerMasks(bb, turn);
   const mask: Mask64 = { lo: 0, hi: 0 };
-  computeLegalMovesMask(pLo, pHi, oLo, oHi, mask);
+  computeLegalMovesMask(pLo, pHi, oLo, oHi, mask, playableLo, playableHi);
   return maskToSquares(mask.lo, mask.hi);
 }
 
@@ -602,6 +738,7 @@ export function getFlippedSquares(
   sq: number
 ): number[] {
   if (sq < 0 || sq > 63) return [];
+  if (!isSquarePlayable(bb, sq)) return [];
   if (getSquarePiece(bb, sq) !== 0) return [];
   const { pLo, pHi, oLo, oHi } = getPlayerMasks(bb, turn);
   const flip: Mask64 = { lo: 0, hi: 0 };
@@ -619,8 +756,8 @@ export interface ApplyOthelloMoveResult {
 
 /**
  * Applies a legal move for `turn` at `sq`.
- * Automatically handles PASS (if opponent has 0 legal moves while `turn` still has moves)
- * and Game Over (when neither player has legal moves).
+ * Preserves the board's 64-bit playable mask and automatically handles PASS
+ * and Game Over on irregular/custom board shapes.
  */
 export function applyOthelloMove(
   bb: OthelloBitboard,
@@ -628,9 +765,10 @@ export function applyOthelloMove(
   sq: number
 ): ApplyOthelloMoveResult | null {
   if (sq < 0 || sq > 63) return null;
+  if (!isSquarePlayable(bb, sq)) return null;
   if (getSquarePiece(bb, sq) !== 0) return null;
 
-  const { pLo, pHi, oLo, oHi } = getPlayerMasks(bb, turn);
+  const { pLo, pHi, oLo, oHi, playableLo, playableHi } = getPlayerMasks(bb, turn);
   const flip: Mask64 = { lo: 0, hi: 0 };
   computeFlipMask(pLo, pHi, oLo, oHi, sq, flip);
   if ((flip.lo | flip.hi) === 0) return null;
@@ -645,11 +783,25 @@ export function applyOthelloMove(
 
   const nextBoard: OthelloBitboard =
     turn === 'black'
-      ? { blackLo: newPLo, blackHi: newPHi, whiteLo: newOLo, whiteHi: newOHi }
-      : { blackLo: newOLo, blackHi: newOHi, whiteLo: newPLo, whiteHi: newPHi };
+      ? {
+          blackLo: newPLo,
+          blackHi: newPHi,
+          whiteLo: newOLo,
+          whiteHi: newOHi,
+          playableLo,
+          playableHi,
+        }
+      : {
+          blackLo: newOLo,
+          blackHi: newOHi,
+          whiteLo: newPLo,
+          whiteHi: newPHi,
+          playableLo,
+          playableHi,
+        };
 
   const oppMask: Mask64 = { lo: 0, hi: 0 };
-  computeLegalMovesMask(newOLo, newOHi, newPLo, newPHi, oppMask);
+  computeLegalMovesMask(newOLo, newOHi, newPLo, newPHi, oppMask, playableLo, playableHi);
 
   const oppColor = oppositeOthelloColor(turn);
   let nextTurn: OthelloColor = oppColor;
@@ -659,7 +811,7 @@ export function applyOthelloMove(
   if ((oppMask.lo | oppMask.hi) === 0) {
     // Opponent has no moves — check if current player can move again
     const selfMask: Mask64 = { lo: 0, hi: 0 };
-    computeLegalMovesMask(newPLo, newPHi, newOLo, newOHi, selfMask);
+    computeLegalMovesMask(newPLo, newPHi, newOLo, newOHi, selfMask, playableLo, playableHi);
     if ((selfMask.lo | selfMask.hi) === 0) {
       gameOver = true;
     } else {
@@ -678,11 +830,18 @@ export function applyOthelloMove(
 }
 
 export function isOthelloGameOver(bb: OthelloBitboard): boolean {
+  const pLo = normPlayableLo(bb);
+  const pHi = normPlayableHi(bb);
+  const bLo = bb.blackLo & pLo;
+  const bHi = bb.blackHi & pHi;
+  const wLo = bb.whiteLo & pLo;
+  const wHi = bb.whiteHi & pHi;
+
   const m1: Mask64 = { lo: 0, hi: 0 };
-  computeLegalMovesMask(bb.blackLo, bb.blackHi, bb.whiteLo, bb.whiteHi, m1);
+  computeLegalMovesMask(bLo, bHi, wLo, wHi, m1, pLo, pHi);
   if ((m1.lo | m1.hi) !== 0) return false;
   const m2: Mask64 = { lo: 0, hi: 0 };
-  computeLegalMovesMask(bb.whiteLo, bb.whiteHi, bb.blackLo, bb.blackHi, m2);
+  computeLegalMovesMask(wLo, wHi, bLo, bHi, m2, pLo, pHi);
   return (m2.lo | m2.hi) === 0;
 }
 

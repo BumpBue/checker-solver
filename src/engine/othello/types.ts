@@ -2,6 +2,16 @@ export type OthelloColor = 'black' | 'white';
 
 export type OthelloPreset = 'fast' | 'balanced' | 'deepest';
 
+export type OthelloShapeId =
+  | 'standard'
+  | 'cross'
+  | 'octagon'
+  | 'mini6'
+  | 'donut'
+  | 'custom';
+
+export const FULL_MASK_32 = 0xffffffff >>> 0;
+
 export interface OthelloPresetConfig {
   id: OthelloPreset;
   midgameDepth: number;
@@ -35,6 +45,12 @@ export interface OthelloBitboard {
   blackHi: number;
   whiteLo: number;
   whiteHi: number;
+  /**
+   * 64-bit playable square mask split into unsigned 32-bit halves (lo: sq 0..31, hi: sq 32..63).
+   * Defaults to 0xFFFFFFFF / 0xFFFFFFFF (standard 64-square 8x8 board) when omitted.
+   */
+  playableLo?: number;
+  playableHi?: number;
 }
 
 export interface OthelloMoveScore {

@@ -1,8 +1,6 @@
 import {
   computeFlipMask,
   computeLegalMovesMask,
-  CORNER_HI,
-  CORNER_LO,
   ctz32,
   getDiscCounts,
   getPlayerMasks,
@@ -12,6 +10,7 @@ import {
 } from './bitboard';
 import { canonicalizePosition, lookupOpeningBook } from './book';
 import { evaluateOthello } from './eval';
+import { BoardGeometry, getBoardGeometry } from './geometry';
 import {
   OTHELLO_PRESETS,
   OthelloBitboard,
@@ -42,18 +41,6 @@ const ttDepth = new Uint8Array(TT_SIZE);
 const ttFlag = new Uint8Array(TT_SIZE);
 const ttMove = new Int8Array(TT_SIZE);
 
-// Static move ordering table (corners first, edges, center, C/X squares last)
-const STATIC_SQUARE_PRIORITY = new Int8Array([
-  100, -25, 20, 15, 15, 20, -25, 100,
-  -25, -45,  2,  4,  4,  2, -45, -25,
-   20,   2, 12,  8,  8, 12,   2,  20,
-   15,   4,  8,  6,  6,  8,   4,  15,
-   15,   4,  8,  6,  6,  8,   4,  15,
-   20,   2, 12,  8,  8, 12,   2,  20,
-  -25, -45,  2,  4,  4,  2, -45, -25,
-  100, -25, 20, 15, 15, 20, -25, 100,
-]);
-
 // Reusable scratch buffers per ply (max depth 64)
 const MAX_PLY = 66;
 const plyMask: Mask64[] = Array.from({ length: MAX_PLY }, () => ({ lo: 0, hi: 0 }));
@@ -74,6 +61,7 @@ interface SearchContext {
   startTime: number;
   deadline: number;
   aborted: boolean;
+  geom: BoardGeometry;
   shouldStop?: () => boolean;
 }
 
@@ -123,23 +111,29 @@ function sortMoves(moves: Int8Array, scores: Int16Array, count: number): void {
 }
 
 /**
- * Dynamic priority score for midgame move ordering (respects corner occupancy).
+ * Dynamic priority score for midgame move ordering tailored to `geom`.
+ * Removes C/X penalty once the square's parent True Corner(s) are occupied.
  */
 function scoreMidgameMove(
   sq: number,
   ttBest: number,
   ply: number,
   occLo: number,
-  occHi: number
+  occHi: number,
+  geom: BoardGeometry
 ): number {
   if (sq === ttBest) return 10000;
-  let base = STATIC_SQUARE_PRIORITY[sq];
-  // If adjacent corner is already occupied, remove X/C penalty
+  let base = geom.staticPriority[sq];
   if (base < 0) {
-    if ((sq === 1 || sq === 8 || sq === 9) && (occLo & 1) !== 0) base = 18;
-    else if ((sq === 6 || sq === 14 || sq === 15) && (occLo & (1 << 7)) !== 0) base = 18;
-    else if ((sq === 48 || sq === 49 || sq === 57) && (occHi & (1 << 24)) !== 0) base = 18;
-    else if ((sq === 54 || sq === 55 || sq === 62) && (occHi & (1 << 31)) !== 0) base = 18;
+    const pCLo = geom.parentCornerLo[sq];
+    const pCHi = geom.parentCornerHi[sq];
+    if (
+      (pCLo | pCHi) !== 0 &&
+      ((occLo & pCLo) >>> 0) === pCLo &&
+      ((occHi & pCHi) >>> 0) === pCHi
+    ) {
+      base = 18;
+    }
   }
   if (sq === killer1[ply]) base += 60;
   else if (sq === killer2[ply]) base += 40;
@@ -147,7 +141,7 @@ function scoreMidgameMove(
 }
 
 /**
- * Midgame Negamax PVS with 64-bit Zobrist Transposition Table.
+ * Midgame Negamax PVS with mask-isolated 64-bit Zobrist Transposition Table.
  */
 function negamaxMidgame(
   pLo: number,
@@ -169,14 +163,16 @@ function negamaxMidgame(
     return (popcount64(pLo, pHi) - popcount64(oLo, oHi)) * 100;
   }
 
+  const geom = ctx.geom;
+
   if (depth <= 0) {
-    return evaluateOthello(pLo, pHi, oLo, oHi, emptyCount);
+    return evaluateOthello(pLo, pHi, oLo, oHi, emptyCount, geom);
   }
 
-  // TT Probe
+  // Mask-isolated TT Probe
   computePositionHash(pLo, pHi, oLo, oHi, hashScratch);
-  const hLo = hashScratch.lo;
-  const hHi = hashScratch.hi;
+  const hLo = (hashScratch.lo ^ geom.maskHashLo) >>> 0;
+  const hHi = (hashScratch.hi ^ geom.maskHashHi) >>> 0;
   const ttIdx = hLo & TT_MASK;
   let ttBest = -1;
 
@@ -198,7 +194,15 @@ function negamaxMidgame(
   }
 
   const mask = plyMask[ply];
-  computeLegalMovesMask(pLo, pHi, oLo, oHi, mask);
+  computeLegalMovesMask(
+    pLo,
+    pHi,
+    oLo,
+    oHi,
+    mask,
+    geom.playableLo,
+    geom.playableHi
+  );
 
   if ((mask.lo | mask.hi) === 0) {
     if (passedPrev) {
@@ -226,7 +230,7 @@ function negamaxMidgame(
   const occLo = pLo | oLo;
   const occHi = pHi | oHi;
   for (let i = 0; i < moveCount; i++) {
-    scores[i] = scoreMidgameMove(moves[i], ttBest, ply, occLo, occHi);
+    scores[i] = scoreMidgameMove(moves[i], ttBest, ply, occLo, occHi, geom);
   }
   sortMoves(moves, scores, moveCount);
 
@@ -262,7 +266,6 @@ function negamaxMidgame(
         ctx
       );
     } else {
-      // PVS null-window search
       score = -negamaxMidgame(
         nextOLo,
         nextOHi,
@@ -311,7 +314,6 @@ function negamaxMidgame(
     }
   }
 
-  // Store in TT
   ttKeyLo[ttIdx] = hLo;
   ttKeyHi[ttIdx] = hHi;
   ttScore[ttIdx] = bestScore;
@@ -348,7 +350,6 @@ function evalLastEmptyExact(
     return pCount - oCount + 1 + 2 * pFlips;
   }
 
-  // Player cannot move; try opponent
   computeFlipMask(oLo, oHi, pLo, pHi, emptySq, flip);
   pFlips = popcount64(flip.lo, flip.hi);
   if (pFlips > 0) {
@@ -359,8 +360,8 @@ function evalLastEmptyExact(
 }
 
 /**
- * Exact Endgame Solver returning exact disc differential (myDiscs - oppDiscs).
- * Uses TT + Fastest-First (minimum opponent mobility) + corner ordering + 1-empty fast leaf.
+ * Exact Endgame Solver returning exact disc differential (myDiscs - oppDiscs)
+ * on ANY playable board mask.
  */
 function negamaxExact(
   pLo: number,
@@ -381,14 +382,15 @@ function negamaxExact(
     return popcount64(pLo, pHi) - popcount64(oLo, oHi);
   }
 
+  const geom = ctx.geom;
+
   if (emptyCount === 1) {
-    const eLo = ~(pLo | oLo);
-    const eHi = ~(pHi | oHi);
+    const eLo = (~(pLo | oLo) & geom.playableLo) >>> 0;
+    const eHi = (~(pHi | oHi) & geom.playableHi) >>> 0;
     const sq = eLo !== 0 ? ctz32(eLo) : 32 + ctz32(eHi);
     return evalLastEmptyExact(pLo, pHi, oLo, oHi, sq, ply);
   }
 
-  // TT Probe for exact search (stored with depth = 100 + emptyCount)
   let hLo = 0;
   let hHi = 0;
   let ttIdx = 0;
@@ -397,8 +399,8 @@ function negamaxExact(
 
   if (useTT) {
     computePositionHash(pLo, pHi, oLo, oHi, hashScratch);
-    hLo = hashScratch.lo;
-    hHi = hashScratch.hi;
+    hLo = (hashScratch.lo ^ geom.maskHashLo) >>> 0;
+    hHi = (hashScratch.hi ^ geom.maskHashHi) >>> 0;
     ttIdx = hLo & TT_MASK;
 
     if (
@@ -418,7 +420,15 @@ function negamaxExact(
   }
 
   const mask = plyMask[ply];
-  computeLegalMovesMask(pLo, pHi, oLo, oHi, mask);
+  computeLegalMovesMask(
+    pLo,
+    pHi,
+    oLo,
+    oHi,
+    mask,
+    geom.playableLo,
+    geom.playableHi
+  );
 
   if ((mask.lo | mask.hi) === 0) {
     if (passedPrev) {
@@ -443,9 +453,6 @@ function negamaxExact(
   const moveCount = extractMoveList(mask.lo, mask.hi, moves);
   const flip = plyFlip[ply];
 
-  // Move ordering:
-  // - For emptyCount >= 6: Fastest-First (minimum opponent mobility) + TT + corners
-  // - For emptyCount 2..5: lightweight TT + corner priority
   if (moveCount > 1) {
     if (emptyCount >= 6) {
       const oppMask = plyOppMask[ply];
@@ -462,20 +469,30 @@ function negamaxExact(
         const nPHi = (pHi | mHi | flip.hi) >>> 0;
         const nOLo = (oLo & ~flip.lo) >>> 0;
         const nOHi = (oHi & ~flip.hi) >>> 0;
-        computeLegalMovesMask(nOLo, nOHi, nPLo, nPHi, oppMask);
+        computeLegalMovesMask(
+          nOLo,
+          nOHi,
+          nPLo,
+          nPHi,
+          oppMask,
+          geom.playableLo,
+          geom.playableHi
+        );
         const oppMob = popcount64(oppMask.lo, oppMask.hi);
         const isCorner =
           sq < 32
-            ? (CORNER_LO & mLo) !== 0
-            : (CORNER_HI & mHi) !== 0;
-        // Fewer opponent moves = dramatically smaller subtree
-        scores[i] = (32 - oppMob) * 32 + (isCorner ? 120 : 0) + STATIC_SQUARE_PRIORITY[sq];
+            ? (geom.cornerLo & mLo) !== 0
+            : (geom.cornerHi & mHi) !== 0;
+        scores[i] =
+          (32 - oppMob) * 32 +
+          (isCorner ? 120 : 0) +
+          geom.staticPriority[sq];
       }
       sortMoves(moves, scores, moveCount);
     } else {
       for (let i = 0; i < moveCount; i++) {
         const sq = moves[i];
-        scores[i] = sq === ttBest ? 10000 : STATIC_SQUARE_PRIORITY[sq];
+        scores[i] = sq === ttBest ? 10000 : geom.staticPriority[sq];
       }
       sortMoves(moves, scores, moveCount);
     }
@@ -577,7 +594,8 @@ function extractPvFromTT(
   oLo: number,
   oHi: number,
   firstMove: number,
-  maxLen: number
+  maxLen: number,
+  geom: BoardGeometry
 ): number[] {
   const pv: number[] = [firstMove];
   const flip: Mask64 = { lo: 0, hi: 0 };
@@ -594,10 +612,25 @@ function extractPvFromTT(
   let curOHi = (pHi | mHi | flip.hi) >>> 0;
 
   for (let step = 1; step < maxLen; step++) {
-    computeLegalMovesMask(curPLo, curPHi, curOLo, curOHi, mask);
+    computeLegalMovesMask(
+      curPLo,
+      curPHi,
+      curOLo,
+      curOHi,
+      mask,
+      geom.playableLo,
+      geom.playableHi
+    );
     if ((mask.lo | mask.hi) === 0) {
-      // Check if opponent can move (PASS)
-      computeLegalMovesMask(curOLo, curOHi, curPLo, curPHi, mask);
+      computeLegalMovesMask(
+        curOLo,
+        curOHi,
+        curPLo,
+        curPHi,
+        mask,
+        geom.playableLo,
+        geom.playableHi
+      );
       if ((mask.lo | mask.hi) === 0) break;
       const tmpLo = curPLo;
       const tmpHi = curPHi;
@@ -609,22 +642,25 @@ function extractPvFromTT(
     }
 
     computePositionHash(curPLo, curPHi, curOLo, curOHi, hashScratch);
-    const keyStr = `${hashScratch.lo}:${hashScratch.hi}`;
+    const hLo = (hashScratch.lo ^ geom.maskHashLo) >>> 0;
+    const hHi = (hashScratch.hi ^ geom.maskHashHi) >>> 0;
+    const keyStr = `${hLo}:${hHi}`;
     if (seen.has(keyStr)) break;
     seen.add(keyStr);
 
-    const ttIdx = hashScratch.lo & TT_MASK;
+    const ttIdx = hLo & TT_MASK;
     if (
       ttFlag[ttIdx] === TT_FLAG_NONE ||
-      ttKeyLo[ttIdx] !== hashScratch.lo ||
-      ttKeyHi[ttIdx] !== hashScratch.hi
+      ttKeyLo[ttIdx] !== hLo ||
+      ttKeyHi[ttIdx] !== hHi
     ) {
       break;
     }
 
     const sq = ttMove[ttIdx];
     if (sq < 0 || sq > 63) break;
-    const sqBit = sq < 32 ? (mask.lo & (1 << sq)) : (mask.hi & (1 << (sq - 32)));
+    const sqBit =
+      sq < 32 ? mask.lo & (1 << sq) : mask.hi & (1 << (sq - 32));
     if (sqBit === 0) break;
 
     pv.push(sq);
@@ -690,8 +726,8 @@ function buildResultSnapshot(
 }
 
 /**
- * Main 3-Phase Othello Solver (Opening Book + Iterative Deepening Midgame PVS + Exact Endgame Solver).
- * Always evaluates EVERY legal root move so the UI can display a complete Pro Heatmap.
+ * Main 3-Phase Othello Solver (Opening Book + Dynamic Geometry Midgame PVS + Exact Endgame Solver).
+ * Supports Standard 8x8 and ANY irregular/custom 64-bit playable mask.
  */
 export function searchOthello(
   board: OthelloBitboard,
@@ -703,7 +739,11 @@ export function searchOthello(
   const exactThreshold = options.exactEndgameEmpty ?? presetCfg.exactEndgameEmpty;
   const maxTimeMs = options.maxTimeMs ?? presetCfg.maxTimeMs;
 
-  const { pLo, pHi, oLo, oHi } = getPlayerMasks(board, turn);
+  const { pLo, pHi, oLo, oHi, playableLo, playableHi } = getPlayerMasks(
+    board,
+    turn
+  );
+  const geom = getBoardGeometry(playableLo, playableHi);
   const { empty: emptyCount } = getDiscCounts(board);
 
   const startTime = Date.now();
@@ -712,11 +752,20 @@ export function searchOthello(
     startTime,
     deadline: startTime + maxTimeMs,
     aborted: false,
+    geom,
     shouldStop: options.shouldStop,
   };
 
   const rootMask: Mask64 = { lo: 0, hi: 0 };
-  computeLegalMovesMask(pLo, pHi, oLo, oHi, rootMask);
+  computeLegalMovesMask(
+    pLo,
+    pHi,
+    oLo,
+    oHi,
+    rootMask,
+    playableLo,
+    playableHi
+  );
   const legalSquares = maskToSquares(rootMask.lo, rootMask.hi);
 
   if (legalSquares.length === 0) {
@@ -741,11 +790,15 @@ export function searchOthello(
   killer2.fill(-1);
 
   const flip: Mask64 = { lo: 0, hi: 0 };
-  const bookMove = emptyCount >= 46 ? lookupOpeningBook(pLo, pHi, oLo, oHi) : null;
-  const hasValidBookMove = bookMove !== null && legalSquares.includes(bookMove);
+  // Use standard 8x8 Opening Book strictly when playable mask is full 64-square standard board
+  const bookMove =
+    geom.isStandard64 && emptyCount >= 46
+      ? lookupOpeningBook(pLo, pHi, oLo, oHi)
+      : null;
+  const hasValidBookMove =
+    bookMove !== null && legalSquares.includes(bookMove);
 
-  // Precompute child bitboards and deduplicate dihedral-symmetric root moves
-  // so mathematically identical moves (e.g. D3/C4/F5/E6 on move 1) always receive the exact same score!
+  // Deduplicate root legal moves ONLY across dihedral symmetries that preserve `geom.playable`!
   interface RootEquivalenceGroup {
     sq: number;
     allSquares: number[];
@@ -768,12 +821,16 @@ export function searchOthello(
     const nextOLo = (oLo & ~flip.lo) >>> 0;
     const nextOHi = (oHi & ~flip.hi) >>> 0;
 
-    // Canonicalize child position (opponent to move: o = nextO, p = nextP)
-    const { key } = canonicalizePosition(nextOLo, nextOHi, nextPLo, nextPHi);
+    const { key } = canonicalizePosition(
+      nextOLo,
+      nextOHi,
+      nextPLo,
+      nextPHi,
+      geom.validSymmetries
+    );
     const existing = groupMap.get(key);
     if (existing) {
       existing.allSquares.push(sq);
-      // Prefer the book move as the representative of its symmetry class
       if (sq === bookMove) {
         existing.sq = sq;
         existing.nextPLo = nextPLo;
@@ -790,14 +847,13 @@ export function searchOthello(
         nextPHi,
         nextOLo,
         nextOHi,
-        lastScore: sq === bookMove ? 9000 : STATIC_SQUARE_PRIORITY[sq],
+        lastScore: sq === bookMove ? 9000 : geom.staticPriority[sq],
       };
       groupMap.set(key, grp);
       rootChildren.push(grp);
     }
   }
 
-  // Helper to expand equivalence group scores to all legal root squares identically
   const expandGroupScores = (
     groupEntries: Array<{
       group: RootEquivalenceGroup;
@@ -821,15 +877,13 @@ export function searchOthello(
     return expanded;
   };
 
-  // Initial static ordering (book move first, then corners, etc.)
   rootChildren.sort((a, b) => b.lastScore - a.lastScore);
 
   let latestResult: OthelloSearchResult | null = null;
   const preferredTieSq = hasValidBookMove ? bookMove : null;
 
-  // Phase 3: Exact Endgame Solver when emptyCount <= exactThreshold
+  // Phase 3: Exact Endgame Solver when playable emptyCount <= exactThreshold
   if (emptyCount <= exactThreshold) {
-    // Emit a fast midgame preview first when emptyCount >= 10 so heatmap appears immediately
     if (emptyCount >= 10 && options.onProgress) {
       const previewGroups: Array<{
         group: RootEquivalenceGroup;
@@ -857,7 +911,7 @@ export function searchOthello(
           group: child,
           score: sc,
           isExact: false,
-          pv: extractPvFromTT(pLo, pHi, oLo, oHi, child.sq, 10),
+          pv: extractPvFromTT(pLo, pHi, oLo, oHi, child.sq, 10, geom),
         });
       }
       if (!ctx.aborted && previewGroups.length === rootChildren.length) {
@@ -875,7 +929,6 @@ export function searchOthello(
       }
     }
 
-    // Exact solve every unique symmetry class
     const exactGroups: Array<{
       group: RootEquivalenceGroup;
       score: number;
@@ -905,12 +958,20 @@ export function searchOthello(
         group: child,
         score: sc,
         isExact: true,
-        pv: extractPvFromTT(pLo, pHi, oLo, oHi, child.sq, Math.min(12, emptyCount)),
+        pv: extractPvFromTT(
+          pLo,
+          pHi,
+          oLo,
+          oHi,
+          child.sq,
+          Math.min(12, emptyCount),
+          geom
+        ),
       });
     }
 
     if (completedExact && exactGroups.length === rootChildren.length) {
-      const finalExact = buildResultSnapshot(
+      return buildResultSnapshot(
         expandGroupScores(exactGroups),
         emptyCount,
         true,
@@ -919,16 +980,14 @@ export function searchOthello(
         false,
         preferredTieSq
       );
-      return finalExact;
     }
 
-    // If timed out mid-exact-solve, return the best completed snapshot (or partial exact if we have all)
     if (latestResult) {
       return latestResult;
     }
   }
 
-  // Phase 1 & 2: Iterative Deepening Midgame Search (all unique root symmetry classes evaluated!)
+  // Phase 1 & 2: Iterative Deepening Midgame Search
   const maxMidDepth = Math.min(targetDepth, emptyCount);
   const depths: number[] = [];
   if (maxMidDepth >= 2) depths.push(2);
@@ -971,15 +1030,21 @@ export function searchOthello(
         group: child,
         score: sc,
         isExact: false,
-        pv: extractPvFromTT(pLo, pHi, oLo, oHi, child.sq, Math.min(10, depth)),
+        pv: extractPvFromTT(
+          pLo,
+          pHi,
+          oLo,
+          oHi,
+          child.sq,
+          Math.min(10, depth),
+          geom
+        ),
       });
     }
 
     if (!iterComplete) break;
 
     const iterScores = expandGroupScores(iterGroups);
-
-    // Reorder root groups for next iteration
     rootChildren.sort((a, b) => b.lastScore - a.lastScore);
 
     latestResult = buildResultSnapshot(
@@ -996,12 +1061,14 @@ export function searchOthello(
       options.onProgress(latestResult);
     }
 
-    // If opening book hit and we've already evaluated all moves to depth >= 8, we can stop early on fast preset
-    if (hasValidBookMove && depth >= Math.min(8, maxMidDepth) && options.preset === 'fast') {
+    if (
+      hasValidBookMove &&
+      depth >= Math.min(8, maxMidDepth) &&
+      options.preset === 'fast'
+    ) {
       break;
     }
 
-    // Stop early if less than 25% of time budget remains before starting a deeper ply
     if (Date.now() - startTime > maxTimeMs * 0.72 && depth >= 4) {
       break;
     }
@@ -1011,7 +1078,6 @@ export function searchOthello(
     return latestResult;
   }
 
-  // Emergency fallback (e.g. instant abort): static 1-ply scores
   const fallbackGroups = rootChildren.map((child) => ({
     group: child,
     score: -evaluateOthello(
@@ -1019,7 +1085,8 @@ export function searchOthello(
       child.nextOHi,
       child.nextPLo,
       child.nextPHi,
-      emptyCount - 1
+      emptyCount - 1,
+      geom
     ) | 0,
     isExact: false,
     pv: [child.sq],

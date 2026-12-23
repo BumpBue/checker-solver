@@ -37,6 +37,14 @@ export interface Dictionary {
   othelloBlackAdvantage: string;
   othelloWhiteAdvantage: string;
   othelloSetupDesc: string;
+  othelloShapeLabel: string;
+  othelloShapeStandard: string;
+  othelloShapeCross: string;
+  othelloShapeOctagon: string;
+  othelloShapeMini6: string;
+  othelloShapeDonut: string;
+  othelloShapeCustom: string;
+  othelloVoidTool: string;
   forcedCaptureOn: string;
   forcedCaptureOff: string;
   forcedShortOn: string;
@@ -183,7 +191,15 @@ export const DICTIONARIES: Record<Locale, Dictionary> = {
     othelloExactDraw: 'เสมอ',
     othelloBlackAdvantage: 'ดำได้เปรียบ',
     othelloWhiteAdvantage: 'ขาวได้เปรียบ',
-    othelloSetupDesc: 'คลิกหรือลากเพื่อวางหมากดำ/ขาว หรือลบหมาก แล้วเลือกฝ่ายที่จะเริ่มเดิน',
+    othelloSetupDesc: 'คลิกหรือลากเพื่อวางหมาก ลบหมาก หรือปิดช่อง (Void) แล้วเลือกฝ่ายที่จะเริ่มเดิน',
+    othelloShapeLabel: 'ทรงกระดาน',
+    othelloShapeStandard: 'มาตรฐาน 8x8',
+    othelloShapeCross: 'กากบาท 48',
+    othelloShapeOctagon: 'แปดเหลี่ยม 52',
+    othelloShapeMini6: 'มินิ 6x6',
+    othelloShapeDonut: 'มีรูตรงกลาง',
+    othelloShapeCustom: 'กำหนดเอง',
+    othelloVoidTool: 'ปิดช่อง',
     forcedCaptureOn: 'บังคับกิน: เปิด',
     forcedCaptureOff: 'ไม่บังคับกิน',
     forcedShortOn: 'บังคับกิน',
@@ -328,7 +344,15 @@ export const DICTIONARIES: Record<Locale, Dictionary> = {
     othelloExactDraw: 'DRAW',
     othelloBlackAdvantage: 'Black Advantage',
     othelloWhiteAdvantage: 'White Advantage',
-    othelloSetupDesc: 'Click or drag-paint Black/White discs or erase, then set side to move.',
+    othelloSetupDesc: 'Click or drag-paint discs, erase, or block Void squares, then set side to move.',
+    othelloShapeLabel: 'Board Shape',
+    othelloShapeStandard: 'Standard 8x8',
+    othelloShapeCross: 'Cross 48',
+    othelloShapeOctagon: 'Octagon 52',
+    othelloShapeMini6: 'Mini 6x6',
+    othelloShapeDonut: 'Center Void',
+    othelloShapeCustom: 'Custom',
+    othelloVoidTool: 'Block',
     forcedCaptureOn: 'Forced Capture: ON',
     forcedCaptureOff: 'Forced Capture: OFF',
     forcedShortOn: 'Forced ON',

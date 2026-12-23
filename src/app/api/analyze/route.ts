@@ -122,6 +122,18 @@ export async function POST(req: NextRequest) {
 function isValidOthelloBoard(b: unknown): b is OthelloBitboard {
   if (!b || typeof b !== 'object') return false;
   const o = b as Record<string, unknown>;
+  if (
+    o.playableLo !== undefined &&
+    (typeof o.playableLo !== 'number' || !Number.isFinite(o.playableLo))
+  ) {
+    return false;
+  }
+  if (
+    o.playableHi !== undefined &&
+    (typeof o.playableHi !== 'number' || !Number.isFinite(o.playableHi))
+  ) {
+    return false;
+  }
   return (
     typeof o.blackLo === 'number' &&
     Number.isFinite(o.blackLo) &&
@@ -175,11 +187,22 @@ function handleOthelloAnalyze(body: AnalyzeRequestBody) {
       : presetCfg.exactEndgameEmpty;
   const exactEndgameEmpty = Math.max(0, Math.min(18, Math.round(rawExact)));
 
+  const playableLo =
+    typeof body.board.playableLo === 'number'
+      ? body.board.playableLo >>> 0
+      : 0xffffffff >>> 0;
+  const playableHi =
+    typeof body.board.playableHi === 'number'
+      ? body.board.playableHi >>> 0
+      : 0xffffffff >>> 0;
+
   const bb: OthelloBitboard = {
-    blackLo: body.board.blackLo >>> 0,
-    blackHi: body.board.blackHi >>> 0,
-    whiteLo: body.board.whiteLo >>> 0,
-    whiteHi: body.board.whiteHi >>> 0,
+    blackLo: (body.board.blackLo & playableLo) >>> 0,
+    blackHi: (body.board.blackHi & playableHi) >>> 0,
+    whiteLo: (body.board.whiteLo & playableLo) >>> 0,
+    whiteHi: (body.board.whiteHi & playableHi) >>> 0,
+    playableLo,
+    playableHi,
   };
 
   const result = searchOthello(bb, body.turn as OthelloColor, {

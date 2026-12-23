@@ -34,11 +34,24 @@ self.onmessage = (event: MessageEvent<OthelloWorkerRequest>) => {
   latestJobId = Math.max(latestJobId, jobId);
 
   try {
+    const playableLo =
+      typeof data.board.playableLo === 'number' &&
+      Number.isFinite(data.board.playableLo)
+        ? data.board.playableLo >>> 0
+        : 0xffffffff >>> 0;
+    const playableHi =
+      typeof data.board.playableHi === 'number' &&
+      Number.isFinite(data.board.playableHi)
+        ? data.board.playableHi >>> 0
+        : 0xffffffff >>> 0;
+
     const bb: OthelloBitboard = {
-      blackLo: (data.board.blackLo >>> 0),
-      blackHi: (data.board.blackHi >>> 0),
-      whiteLo: (data.board.whiteLo >>> 0),
-      whiteHi: (data.board.whiteHi >>> 0),
+      blackLo: (data.board.blackLo & playableLo) >>> 0,
+      blackHi: (data.board.blackHi & playableHi) >>> 0,
+      whiteLo: (data.board.whiteLo & playableLo) >>> 0,
+      whiteHi: (data.board.whiteHi & playableHi) >>> 0,
+      playableLo,
+      playableHi,
     };
 
     const result = searchOthello(bb, data.turn, {

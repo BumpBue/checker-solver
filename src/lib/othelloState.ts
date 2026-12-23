@@ -6,14 +6,24 @@ import {
   formatOthelloSquare,
   getLegalMoves,
   isOthelloGameOver,
+  isSquarePlayable,
+  normPlayableHi,
+  normPlayableLo,
+  parseOthelloSquare,
+  setSquarePiece,
 } from '@/engine/othello/bitboard';
+import {
+  createOthelloShapeBoard,
+  detectOthelloShapeId,
+} from '@/engine/othello/shapes';
 import {
   OthelloBitboard,
   OthelloColor,
   OthelloSearchResult,
+  OthelloShapeId,
 } from '@/engine/othello/types';
 
-export type OthelloEditorTool = 'move' | 'black' | 'white' | 'eraser';
+export type OthelloEditorTool = 'move' | 'black' | 'white' | 'eraser' | 'void';
 
 export interface OthelloHistoryEntry {
   board: OthelloBitboard;
@@ -26,6 +36,7 @@ export interface OthelloHistoryEntry {
 }
 
 export interface OthelloCoreState {
+  shapeId: OthelloShapeId;
   board: OthelloBitboard;
   turn: OthelloColor;
   mySide: OthelloColor;
@@ -44,6 +55,7 @@ export interface OthelloCoreState {
 }
 
 export type OthelloAction =
+  | { type: 'SWITCH_SHAPE'; shapeId: Exclude<OthelloShapeId, 'custom'> }
   | { type: 'SET_MY_SIDE'; side: OthelloColor }
   | { type: 'EXECUTE_MOVE'; square: number }
   | { type: 'TOGGLE_SETUP_MODE'; enabled?: boolean }
@@ -86,6 +98,7 @@ export type OthelloAction =
 export function createInitialOthelloState(): OthelloCoreState {
   const initialBoard = createInitialOthelloBoard();
   return {
+    shapeId: 'standard',
     board: initialBoard,
     turn: 'black',
     mySide: 'black',
@@ -137,11 +150,77 @@ function invalidatePositionState(
   };
 }
 
+function detectBoardShape(bb: OthelloBitboard): OthelloShapeId {
+  return detectOthelloShapeId(normPlayableLo(bb), normPlayableHi(bb));
+}
+
+function buildCustomResetBoard(bb: OthelloBitboard): OthelloBitboard {
+  const pLo = normPlayableLo(bb);
+  const pHi = normPlayableHi(bb);
+  let fresh = createEmptyOthelloBoard(pLo, pHi);
+
+  const d4 = parseOthelloSquare('D4')!;
+  const e4 = parseOthelloSquare('E4')!;
+  const d5 = parseOthelloSquare('D5')!;
+  const e5 = parseOthelloSquare('E5')!;
+
+  if (
+    isSquarePlayable(fresh, d4) &&
+    isSquarePlayable(fresh, e4) &&
+    isSquarePlayable(fresh, d5) &&
+    isSquarePlayable(fresh, e5)
+  ) {
+    fresh = setSquarePiece(fresh, d4, -1);
+    fresh = setSquarePiece(fresh, e4, 1);
+    fresh = setSquarePiece(fresh, d5, 1);
+    fresh = setSquarePiece(fresh, e5, -1);
+    return fresh;
+  }
+
+  // Fallback ring around center hole for custom masks with blocked center squares
+  const ringBlack = ['E3', 'F5', 'D6', 'C4'];
+  const ringWhite = ['D3', 'F4', 'E6', 'C5'];
+  for (const s of ringBlack) {
+    const sq = parseOthelloSquare(s)!;
+    if (isSquarePlayable(fresh, sq)) fresh = setSquarePiece(fresh, sq, 1);
+  }
+  for (const s of ringWhite) {
+    const sq = parseOthelloSquare(s)!;
+    if (isSquarePlayable(fresh, sq)) fresh = setSquarePiece(fresh, sq, -1);
+  }
+  return fresh;
+}
+
 export function othelloReducer(
   state: OthelloCoreState,
   action: OthelloAction
 ): OthelloCoreState {
   switch (action.type) {
+    case 'SWITCH_SHAPE': {
+      const fresh = createOthelloShapeBoard(action.shapeId);
+      return {
+        ...state,
+        ...invalidatePositionState(state),
+        shapeId: action.shapeId,
+        board: fresh,
+        turn: 'black',
+        isSetupMode: false,
+        editorTool: 'move',
+        history: [
+          {
+            board: cloneOthelloBoard(fresh),
+            turn: 'black',
+            moveSq: null,
+            movedBy: null,
+            flippedSquares: [],
+            passedSide: null,
+            notation: '',
+          },
+        ],
+        historyIdx: 0,
+      };
+    }
+
     case 'SET_MY_SIDE': {
       if (state.mySide === action.side) return state;
       return {
@@ -208,10 +287,12 @@ export function othelloReducer(
 
     case 'APPLY_SETUP_BOARD': {
       const nextBoard = cloneOthelloBoard(action.board);
+      const nextShapeId = detectBoardShape(nextBoard);
       if (!action.recordHistory) {
         return {
           ...state,
           ...invalidatePositionState(state),
+          shapeId: nextShapeId,
           board: nextBoard,
         };
       }
@@ -231,6 +312,7 @@ export function othelloReducer(
       return {
         ...state,
         ...invalidatePositionState(state),
+        shapeId: nextShapeId,
         board: nextBoard,
         history: nextHistory,
         historyIdx: nextHistory.length - 1,
@@ -262,7 +344,10 @@ export function othelloReducer(
     }
 
     case 'CLEAR_BOARD': {
-      const empty = createEmptyOthelloBoard();
+      const empty = createEmptyOthelloBoard(
+        normPlayableLo(state.board),
+        normPlayableHi(state.board)
+      );
       const sliced = state.history.slice(0, state.historyIdx + 1);
       const nextHistory: OthelloHistoryEntry[] = [
         ...sliced,
@@ -288,7 +373,10 @@ export function othelloReducer(
     }
 
     case 'RESET_BOARD': {
-      const fresh = createInitialOthelloBoard();
+      const fresh =
+        state.shapeId !== 'custom'
+          ? createOthelloShapeBoard(state.shapeId)
+          : buildCustomResetBoard(state.board);
       return {
         ...state,
         ...invalidatePositionState(state),
@@ -313,10 +401,12 @@ export function othelloReducer(
       if (state.historyIdx <= 0) return state;
       const nextIdx = state.historyIdx - 1;
       const entry = state.history[nextIdx];
+      const restored = cloneOthelloBoard(entry.board);
       return {
         ...state,
         ...invalidatePositionState(state),
-        board: cloneOthelloBoard(entry.board),
+        shapeId: detectBoardShape(restored),
+        board: restored,
         turn: entry.turn,
         historyIdx: nextIdx,
       };
@@ -326,10 +416,12 @@ export function othelloReducer(
       if (state.historyIdx >= state.history.length - 1) return state;
       const nextIdx = state.historyIdx + 1;
       const entry = state.history[nextIdx];
+      const restored = cloneOthelloBoard(entry.board);
       return {
         ...state,
         ...invalidatePositionState(state),
-        board: cloneOthelloBoard(entry.board),
+        shapeId: detectBoardShape(restored),
+        board: restored,
         turn: entry.turn,
         historyIdx: nextIdx,
       };
@@ -341,10 +433,12 @@ export function othelloReducer(
         return state;
       }
       const entry = state.history[action.index];
+      const restored = cloneOthelloBoard(entry.board);
       return {
         ...state,
         ...invalidatePositionState(state),
-        board: cloneOthelloBoard(entry.board),
+        shapeId: detectBoardShape(restored),
+        board: restored,
         turn: entry.turn,
         historyIdx: action.index,
       };
@@ -374,9 +468,11 @@ export function othelloReducer(
 
     case 'RESTORE_SHARED_STATE': {
       const safeBoard = cloneOthelloBoard(action.board);
+      const nextShapeId = detectBoardShape(safeBoard);
       return {
         ...state,
         ...invalidatePositionState(state),
+        shapeId: nextShapeId,
         board: safeBoard,
         turn: action.turn,
         mySide: action.turn,
